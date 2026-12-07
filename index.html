@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101512">
+  <meta name="description" content="MY DAY — личный ежедневный планировщик">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>MY DAY</title>
+  <link rel="stylesheet" href="style.css?v=20261205-dbfix1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+  <div id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-mark">M<span>Y</span></div>
+      <h1>MY DAY</h1>
+      <p class="muted">Твой день под контролем</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Войти</button>
+        <button class="auth-tab" data-auth="signup">Регистрация</button>
+      </div>
+      <form id="auth-form">
+        <label id="name-label" class="hidden">Имя<input id="display-name" autocomplete="name" placeholder="Как к тебе обращаться"></label>
+        <label>Email<input id="email" type="email" autocomplete="email" placeholder="name@example.com" required></label>
+        <label>Пароль<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="Не менее 6 символов" required></label>
+        <button class="primary full" id="auth-submit" type="submit">Войти</button>
+      </form>
+      <p id="auth-message" class="message" aria-live="polite"></p>
+      <p class="tiny muted">Твои записи доступны только после входа в аккаунт.</p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">ТВОЙ ЛИЧНЫЙ ПОМОЩНИК</div>
+        <div class="brand-title">MY <span>DAY</span></div>
+      </div>
+      <div class="user-actions">
+        <span id="user-greeting" class="user-greeting"></span>
+        <button id="backup-btn" class="icon-btn" title="Резервная копия" aria-label="Резервная копия">⇩</button>
+        <button id="logout-btn" class="icon-btn" title="Выйти" aria-label="Выйти">↪</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="view-home" class="view active">
+        <div class="welcome-row">
+          <div><p class="muted small" id="today-label"></p><h2>Сегодня — твой день.</h2></div>
+          <div class="day-orb">✦</div>
+        </div>
+        <div class="summary-grid">
+          <article class="metric-card"><span>Тренировки</span><strong id="home-workouts">0</strong><small>всего выполнено</small></article>
+          <article class="metric-card"><span>Баланс</span><strong id="home-balance">0 ₽</strong><small>доходы минус расходы</small></article>
+        </div>
+
+        <section class="panel workout-panel">
+          <div class="panel-heading"><div><span class="kicker">6 МИНУТ ДЛЯ СЕБЯ</span><h3>Утренняя зарядка</h3></div><span class="pill">12 упражнений</span></div>
+          <p class="muted">Лёгкая разминка. Каждое упражнение — 30 секунд.</p>
+          <div class="timer-area">
+            <div class="timer-ring" id="timer-ring"><div><strong id="timer">30</strong><small>секунд</small></div></div>
+            <div class="timer-info"><strong id="exercise-name">Марш на месте</strong><span id="exercise-count" class="muted">Упражнение 1 из 12</span><div class="progress"><i id="workout-progress"></i></div></div>
+          </div>
+          <div class="timer-controls">
+            <button id="start-workout" class="primary">Начать</button>
+            <button id="pause-workout" class="secondary" disabled>Пауза</button>
+            <button id="skip-workout" class="secondary" disabled>Далее</button>
+          </div>
+          <p id="workout-status" class="message"></p>
+          <button id="mark-workout" class="outline full">Отметить тренировку выполненной</button>
+        </section>
+
+        <section class="panel">
+          <div class="panel-heading"><div><span class="kicker">ПЛАН НА ДЕНЬ</span><h3>Мои задачи</h3></div><span id="task-count" class="pill">0 выполнено</span></div>
+          <form id="task-form" class="inline-form"><input id="task-input" placeholder="Добавить задачу..." maxlength="100"><button class="primary" type="submit">+</button></form>
+          <div id="task-list" class="task-list"></div>
+        </section>
+      </section>
+
+      <section id="view-calendar" class="view">
+        <div class="page-heading"><span class="kicker">ТВОЙ РИТМ</span><h2>Календарь</h2><p class="muted">Отмечай дни, в которые получилось позаботиться о себе.</p></div>
+        <section class="panel">
+          <div class="calendar-head"><button id="prev-month" class="icon-btn">‹</button><h3 id="month-title"></h3><button id="next-month" class="icon-btn">›</button></div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+          <div class="legend"><span><i class="legend-dot done"></i>Тренировка</span><span><i class="legend-dot task"></i>Есть задачи</span><span><i class="legend-dot today"></i>Сегодня</span></div>
+        </section>
+        <section class="panel"><h3 id="selected-date-title">Активность</h3><div id="selected-date-info" class="muted">Выбери дату в календаре.</div></section>
+      </section>
+
+      <section id="view-finance" class="view">
+        <div class="page-heading"><span class="kicker">ДЕНЬГИ ПОД КОНТРОЛЕМ</span><h2>Финансы</h2><p class="muted">Записывай поступления и расходы — без сложных таблиц.</p></div>
+        <div class="balance-card"><span>Текущий баланс</span><strong id="finance-balance">0 ₽</strong><div class="balance-bottom"><span>Доходы <b id="finance-income">0 ₽</b></span><span>Расходы <b id="finance-expense">0 ₽</b></span></div></div>
+        <section class="panel">
+          <h3>Новая операция</h3>
+          <form id="finance-form" class="finance-form">
+            <div class="segmented"><button type="button" class="segment active" data-type="expense">Расход</button><button type="button" class="segment" data-type="income">Доход</button></div>
+            <label>Сумма, ₽<input id="finance-amount" type="number" min="0.01" step="0.01" placeholder="Например, 500" required></label>
+            <label>Категория<select id="finance-category"><option>Продукты</option><option>Транспорт</option><option>Топливо</option><option>Зарплата</option><option>Работа</option><option>Дом</option><option>Покупки</option><option>Здоровье</option><option>Развлечения</option><option>Другое</option></select></label>
+            <label>Описание<input id="finance-description" maxlength="120" placeholder="Например, заправка автомобиля"></label>
+            <label>Дата<input id="finance-date" type="date" required></label>
+            <button class="primary full" type="submit">Сохранить операцию</button>
+          </form>
+        </section>
+        <section class="panel"><div class="panel-heading"><h3>История операций</h3><span id="finance-count" class="pill">0 записей</span></div><div id="finance-list" class="finance-list"></div></section>
+      </section>
+
+      <section id="view-stats" class="view">
+        <div class="page-heading"><span class="kicker">МАЛЕНЬКИЕ ШАГИ — БОЛЬШОЙ РЕЗУЛЬТАТ</span><h2>Статистика</h2><p class="muted">Смотри, как постепенно складывается твой прогресс.</p></div>
+        <div class="stats-grid">
+          <article class="metric-card"><span>Тренировок</span><strong id="stat-workouts">0</strong><small>всего</small></article>
+          <article class="metric-card"><span>Серия</span><strong id="stat-streak">0</strong><small>дней подряд</small></article>
+          <article class="metric-card"><span>Активность</span><strong id="stat-percent">0%</strong><small>за последние 30 дней</small></article>
+          <article class="metric-card"><span>Задач</span><strong id="stat-tasks">0</strong><small>выполнено всего</small></article>
+        </div>
+        <section class="panel"><h3>Финансы за всё время</h3><div class="stat-finance"><div><span>Доходы</span><strong id="stat-income">0 ₽</strong></div><div><span>Расходы</span><strong id="stat-expense">0 ₽</strong></div><div><span>Разница</span><strong id="stat-net">0 ₽</strong></div></div></section>
+        <section class="panel"><h3>Последние 7 дней</h3><div id="weekly-chart" class="weekly-chart"></div></section>
+        <section class="panel"><h3>Данные и резервная копия</h3><p class="muted small">Записи хранятся в облачной базе твоего аккаунта. Резервную копию можно скачать и восстановить на этом или другом устройстве.</p><button id="backup-btn-2" class="secondary full">Скачать резервную копию</button><label class="restore-label">Восстановить из файла<input id="restore-file" type="file" accept="application/json"></label></section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-view="home"><span>⌂</span><small>Главная</small></button>
+      <button class="nav-item" data-view="calendar"><span>▦</span><small>Календарь</small></button>
+      <button class="nav-item" data-view="finance"><span>₽</span><small>Финансы</small></button>
+      <button class="nav-item" data-view="stats"><span>▥</span><small>Статистика</small></button>
+    </nav>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="config.js?v=20261205-dbfix1"></script>
+  <script src="app.js?v=20261205-dbfix1"></script>
+</body>
+</html>
