@@ -33,12 +33,34 @@
     const { error } = await client.from('my_day_data').upsert({ user_id: user.id, data: state, updated_at: new Date().toISOString() });
     if (error) console.error(error);
   }
+  function sanitizeGoals() {
+    const seen = new Set();
+    const fixed = [];
+    (state.goals || []).forEach(g => {
+      let item = g;
+      if (typeof g === 'string') item = { id: uid(), text: g };
+      else if (g && typeof g === 'object') {
+        if (!g.text && !g.id) return; // битая запись вида undefined
+        item = { id: g.id || uid(), text: g.text || g.description || g.title || g.name || '' };
+      } else return;
+      item.text = String(item.text).trim();
+      if (!item.text || seen.has(item.id)) return;
+      seen.add(item.id);
+      fixed.push(item);
+    });
+    state.goals = fixed;
+    if (state.goalChecks && typeof state.goalChecks === 'object') {
+      const ids = new Set(state.goals.map(g => g.id));
+      for (const k in state.goalChecks) state.goalChecks[k] = (state.goalChecks[k] || []).filter(x => ids.has(x));
+    }
+  }
   function migrate() {
     if (!state.categories) state.categories = { income: [], expense: [] };
     if (!state.categories.income) state.categories.income = [];
     if (!state.categories.expense) state.categories.expense = [];
     if (!Array.isArray(state.notesList)) state.notesList = [];
     if (state.notes && !state.notesList.length) state.notesList.push({ id: uid(), text: state.notes, date: '—' });
+    sanitizeGoals();
   }
   async function load() {
     if (client) {
