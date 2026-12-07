@@ -1,0 +1,147 @@
+/* MY DAY — зелёная тема, версия 7 */
+*{box-sizing:border-box}
+body{margin:0;background:#0d120f;color:#eef5ef;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;padding:12px 17px;color:#eff8f0}
+textarea{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px;padding:13px;color:#eef5ef;outline:none;resize:vertical;min-height:240px}
+select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px;padding:13px;color:#eef5ef;outline:none}
+.hidden{display:none!important}
+.muted{color:#8e9b91}
+.accent{color:#9df56a}
+
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card,.panel{background:#151d18;border:1px solid #26342a;border-radius:20px;padding:22px}
+.auth-card{width:min(100%,410px)}
+.brand-mark{font-size:25px;font-weight:900;letter-spacing:2px}
+.brand-mark span{color:#a5ef6b}
+.brand-mark.small{font-size:20px}
+.auth-card h1{margin:26px 0 12px}
+.auth-card label{display:grid;gap:8px;margin:14px 0}
+.auth-card input,#finance-form input,.inline-form input{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px;padding:13px;color:#fff;outline:none}
+.auth-card input:focus,#finance-form input:focus,.inline-form input:focus,textarea:focus,select:focus{border-color:#a5ef6b}
+#finance-form{display:grid;gap:8px;margin:14px 0}
+#finance-form label{display:grid;gap:8px}
+.primary{background:#a5ef6b;color:#14200f;font-weight:800}
+.primary:hover{box-shadow:0 0 14px rgba(165,239,107,.35)}
+.primary:disabled,.success:disabled{opacity:.45;cursor:default}
+.success{background:#274a2b;color:#b8ff91}
+.wide{width:100%;margin-top:12px}
+.confirming{background:#f0a0a0!important;color:#3a1414!important;box-shadow:none!important}
+.ghost,.link-btn,.file-label{background:#202b23;color:#c5d3c8}
+.danger{background:#3a1d1d;color:#f0a0a0}
+.link-btn{margin-top:12px;padding:8px 0;background:none;color:#a8ef79}
+.file-label{display:inline-block}
+.message{color:#a8ef79;min-height:22px;margin-top:8px}
+
+.app{max-width:900px;margin:auto;padding:20px}
+.topbar,.section-head,.button-row,.cal-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.topbar{margin-bottom:8px}
+.today-label{text-align:center;margin:0 0 18px}
+.back{padding:9px 14px}
+.page{display:grid;gap:16px}
+.panel h2{margin:0 0 14px;font-size:19px}
+.inline-form{display:flex;gap:8px;margin:14px 0}
+.inline-form button{font-size:22px;padding:5px 18px}
+.footer{text-align:center;padding:24px 0 8px}
+.mini{padding:2px 10px;font-size:14px;border-radius:8px;background:#202b23;color:#c5d3c8}
+
+/* Главная — плитки-иконки */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:26px 0}
+.tile{display:grid;gap:9px;place-items:center;padding:24px 8px;background:#19221c;border:1px solid #26342a;border-radius:18px;font-size:13px;font-weight:600;color:#eef5ef}
+.tile-ic{font-size:30px;color:#a5ef6b;font-weight:400;line-height:1}
+.tile:hover{border-color:#a5ef6b;box-shadow:0 0 16px rgba(165,239,107,.25)}
+@media(max-width:720px){.tiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:480px){.tiles{grid-template-columns:repeat(2,1fr)}}
+
+/* Задачи */
+.task-list{display:grid;gap:8px}
+.task{display:flex;align-items:center;gap:10px;background:#101711;padding:11px;border-radius:11px}
+.task input{accent-color:#a5ef6b;width:18px;height:18px}
+.task span{flex:1}
+.task.done span{text-decoration:line-through;color:#758078}
+.task-del,.goal-del{flex:none}
+
+/* Тренировка */
+.workout-timer{text-align:center}
+.timer{font-size:64px;font-weight:800;color:#a5ef6b;margin:18px 0 0;font-variant-numeric:tabular-nums}
+.timer-sub{color:#c3d0c6;min-height:28px}
+.exercise-name{font-weight:700;min-height:24px}
+.progress{height:8px;background:#29362d;border-radius:9px;overflow:hidden;margin:20px 0}
+.progress div{height:100%;width:0;background:#a5ef6b;transition:width .2s}
+.button-row .primary,.button-row .success,.button-row .ghost{flex:1}
+
+/* Цели */
+.goal-list{display:grid;gap:8px;margin-bottom:10px}
+.goal{display:flex;align-items:center;gap:10px;background:#101711;padding:11px;border-radius:11px}
+.goal input{accent-color:#a5ef6b;width:18px;height:18px}
+.goal span{flex:1}
+.goal.done-text span{text-decoration:line-through;color:#758078}
+
+/* Календарь */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+.cal-head{text-align:center;color:#8e9b91;font-size:12px;padding:4px 0}
+.cal-day{aspect-ratio:1;border-radius:10px;background:#101711;color:#eef5ef;padding:0;font-weight:600}
+.cal-day:hover{border:1px solid #a5ef6b}
+.cal-day:disabled,.cal-day.future{opacity:.32;cursor:default}
+.cal-day.goal-done{background:#a5ef6b;color:#14200f;font-weight:800}
+.cal-hint{font-size:13px}
+
+/* Меню дня (модальное окно) */
+.modal-overlay{position:fixed;inset:0;background:rgba(5,10,6,.74);display:grid;place-items:center;padding:18px;z-index:50}
+.modal{width:min(100%,430px);max-height:86vh;overflow:auto}
+.modal h3{margin:0 0 6px;font-size:20px}
+.day-note{margin:0 0 14px}
+#day-goals{display:grid;gap:8px;margin-bottom:14px}
+#day-goals .goal{background:#0d140f}
+
+/* Финансы */
+.mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini-grid h2{font-size:14px;margin:0 0 6px;color:#8e9b91}
+.mini-grid .big-number{font-size:26px;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.big-number{font-size:28px}
+.tx{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #223028}
+.tx:last-child{border-bottom:0}
+.tx small{color:#8e9b91}
+
+/* Переключатели периода и типа */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.seg-btn{background:#19221c;color:#a8b7ac;padding:9px 14px;border-radius:10px;font-size:14px}
+.seg-btn.active{background:#a5ef6b;color:#14200f;font-weight:800}
+
+/* Статистика по категориям */
+.cat-bar{margin:10px 0}
+.cat-bar-head{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:5px}
+.cat-bar-track{height:8px;background:#29362d;border-radius:6px;overflow:hidden}
+.cat-bar-fill{height:100%;background:#a5ef6b;border-radius:6px;min-width:3px}
+.cat-bar-fill.out{background:#e0a75e}
+.month-head{font-weight:700;margin:16px 0 6px}
+
+/* Заметки */
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.note-card{display:grid;gap:6px;align-content:start;text-align:left;background:#101711;border:1px solid #26342a;border-radius:14px;padding:14px;white-space:pre-wrap;word-break:break-word}
+.note-card:hover{border-color:#a5ef6b}
+.note-title{font-weight:700}
+.note-text{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;min-height:40px}
+.note-date{font-size:12px}
+.note-saved{min-height:20px;margin-top:8px}
+
+/* Погода — крупные цифры */
+.weather-box{display:grid;gap:16px}
+.w-big{font-size:76px;font-weight:800;color:#a5ef6b;line-height:1.1;text-align:center}
+.w-desc{font-size:18px;text-align:center;margin-top:4px}
+.w-row{display:flex;justify-content:space-around;gap:14px;flex-wrap:wrap;text-align:center}
+.w-item{display:grid;gap:4px}
+.w-item strong{font-size:26px}
+
+@media(max-width:560px){
+  .w-big{font-size:60px}
+  .mini-grid{grid-template-columns:1fr}
+  .button-row{flex-wrap:wrap}
+  .button-row button{flex:1 1 40%}
+}
+
+/* Радио */
+.station-list{display:grid;gap:8px}
+.station{width:100%;text-align:left}
+.station.active{background:#274a2b;color:#b8ff91;font-weight:700}
