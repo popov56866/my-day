@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY DAY</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css?v=6">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="app.js?v=6" defer></script>
+</head>
+<body>
+
+<section id="auth" class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand-mark">MY<span>DAY</span></div>
+    <h1 id="auth-title">Войти</h1>
+    <form id="auth-form">
+      <label>Email<input type="email" id="email" required autocomplete="email"></label>
+      <label>Пароль<input type="password" id="password" required autocomplete="current-password" minlength="6"></label>
+      <button type="submit" id="auth-submit" class="primary">Войти</button>
+    </form>
+    <button id="toggle-auth" class="link-btn">Нет аккаунта? Зарегистрироваться</button>
+    <div id="auth-message" class="message"></div>
+  </div>
+</section>
+
+<main id="app" class="app hidden">
+  <div class="topbar">
+    <button id="back-home" class="ghost back hidden">&larr; Главная</button>
+    <div class="brand-mark small">MY<span>DAY</span></div>
+    <button id="logout" class="ghost">Выйти</button>
+  </div>
+  <p id="today-label" class="today-label muted"></p>
+
+  <section id="page-home" class="page">
+    <div class="tile-grid">
+      <button class="tile" data-page="tasks"><span class="tile-icon">✅</span><span class="tile-name">Задачи</span></button>
+      <button class="tile" data-page="workout"><span class="tile-icon">🏋️</span><span class="tile-name">Тренировка</span></button>
+      <button class="tile" data-page="calendar"><span class="tile-icon">📅</span><span class="tile-name">Календарь</span></button>
+      <button class="tile" data-page="finance"><span class="tile-icon">💰</span><span class="tile-name">Финансы</span></button>
+      <button class="tile" data-page="radio"><span class="tile-icon">📻</span><span class="tile-name">Радио</span></button>
+      <button class="tile" data-page="notes"><span class="tile-icon">📝</span><span class="tile-name">Заметки</span></button>
+      <button class="tile" data-page="weather"><span class="tile-icon">🌤️</span><span class="tile-name">Погода</span></button>
+      <button class="tile" data-page="backup"><span class="tile-icon">💾</span><span class="tile-name">Копия</span></button>
+    </div>
+  </section>
+
+  <section id="page-tasks" class="page hidden">
+    <div class="panel">
+      <div class="section-head"><h2>Задачи на сегодня</h2><span id="tasks-count" class="muted">0 из 0 выполнено</span></div>
+      <form id="task-form" class="inline-form">
+        <input id="task-input" placeholder="Новая задача" required>
+        <button class="primary" type="submit">+</button>
+      </form>
+      <div id="tasks" class="task-list"></div>
+    </div>
+  </section>
+
+  <section id="page-workout" class="page hidden">
+    <div class="panel">
+      <h2>Лёгкая тренировка</h2>
+      <p class="muted">12 упражнений по 30 секунд. Между ними — 15 секунд подготовки: жди отсчёт или жми «Начать сейчас», чтобы не ждать.</p>
+      <div class="timer-wrap">
+        <div id="exercise-name" class="exercise-name">Нажми «Начать»</div>
+        <div id="timer" class="timer">00:30</div>
+        <div id="timer-sub" class="timer-sub">Готовы?</div>
+        <div class="progress"><div id="progress-bar"></div></div>
+      </div>
+      <div class="button-row">
+        <button id="w-start" class="primary">Начать</button>
+        <button id="w-pause" class="ghost">Пауза</button>
+        <button id="w-skip" class="success">Начать сейчас</button>
+        <button id="w-next" class="ghost">Далее</button>
+      </div>
+      <button id="w-done" class="success wide">Отметить тренировку выполненной</button>
+      <div id="workout-msg" class="message"></div>
+    </div>
+    <div class="panel">
+      <h2>Список упражнений</h2>
+      <ol id="exercise-list" class="muted"></ol>
+    </div>
+  </section>
+
+  <section id="page-calendar" class="page hidden">
+    <div class="panel">
+      <h2>Мои цели на день</h2>
+      <p class="muted">Добавь цели: заработать 5 000 ₽, пройти 10 000 шагов, закрыть планы — что угодно. Цели можно удалять крестиком. Когда все цели закрыты — отметь день, и он подсветится в календаре.</p>
+      <form id="goal-form" class="inline-form">
+        <input id="goal-input" placeholder="Новая цель" required>
+        <button class="primary" type="submit">+</button>
+      </form>
+      <div id="goals" class="goal-list"></div>
+      <div id="goals-status" class="muted">0 из 0 выполнено</div>
+      <button id="mark-day" class="success wide">Отметить день выполненным</button>
+      <div id="calendar-message" class="message"></div>
+    </div>
+    <div class="panel">
+      <div class="section-head">
+        <button id="cal-prev" class="ghost">&lsaquo;</button>
+        <h2 id="cal-title">Месяц</h2>
+        <button id="cal-next" class="ghost">&rsaquo;</button>
+      </div>
+      <div id="calendar" class="calendar"></div>
+      <p class="muted">Зелёный день — цели закрыты. Нажми на день, чтобы отметить или снять отметку.</p>
+    </div>
+  </section>
+
+  <section id="page-finance" class="page hidden">
+    <div class="grid2">
+      <div class="panel"><h2>Доходы</h2><strong id="f-income" class="big-number">0 ₽</strong></div>
+      <div class="panel"><h2>Расходы</h2><strong id="f-expense" class="big-number">0 ₽</strong></div>
+    </div>
+    <div class="panel"><h2>Текущий баланс</h2><strong id="f-balance" class="big-number">0 ₽</strong></div>
+    <div class="panel">
+      <h2>Новая операция</h2>
+      <form id="finance-form">
+        <select id="f-type">
+          <option value="income">Доход</option>
+          <option value="expense">Расход</option>
+        </select>
+        <input id="f-amount" type="number" step="0.01" min="0" placeholder="Сумма, ₽" required>
+        <input id="f-desc" placeholder="Описание (необязательно)">
+        <button class="primary" type="submit">Добавить</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>История операций</h2>
+      <div id="f-history" class="tx-list"></div>
+    </div>
+  </section>
+
+  <section id="page-radio" class="page hidden">
+    <div class="panel">
+      <h2>Радио</h2>
+      <p class="muted">Выбери станцию и нажми «Играть».</p>
+      <select id="radio-station"></select>
+      <div class="button-row">
+        <button id="radio-play" class="primary">Играть</button>
+        <button id="radio-pause" class="ghost">Пауза</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-notes" class="page hidden">
+    <div class="panel" id="notes-list-panel">
+      <div class="section-head"><h2>Заметки</h2><button id="note-new" class="primary">+ Новая</button></div>
+      <p class="muted" id="notes-hint">Сохраняется автоматически. Нажми на заметку, чтобы открыть и отредактировать её.</p>
+      <div id="notes-list" class="notes-grid"></div>
+    </div>
+    <div class="panel hidden" id="note-editor-panel">
+      <div class="section-head">
+        <button id="note-back" class="ghost">&larr; К списку</button>
+        <button id="note-delete" class="danger">Удалить</button>
+      </div>
+      <textarea id="note-editor" rows="14" placeholder="Текст заметки..."></textarea>
+      <div class="muted note-saved" id="note-saved"></div>
+    </div>
+  </section>
+
+  <section id="page-weather" class="page hidden">
+    <div class="panel">
+      <div class="section-head"><h2>Погода</h2><button id="weather-refresh" class="ghost">Обновить</button></div>
+      <div id="weather-box" class="weather-box">
+        <div class="muted">Нажми «Обновить», чтобы узнать погоду.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="page-backup" class="page hidden">
+    <div class="panel">
+      <h2>Резервная копия</h2>
+      <p class="muted">Сохрани данные в файл или восстанови их из ранее созданной копии. Импорт применяется сразу, без подтверждений.</p>
+      <div class="button-row">
+        <button id="export-btn" class="primary">Экспортировать</button>
+        <label class="file-label">Импортировать<input type="file" id="import-file" accept=".json" hidden></label>
+      </div>
+    </div>
+  </section>
+
+  <footer class="muted footer">MY DAY · Твой личный помощник</footer>
+</main>
+</body>
+</html>
