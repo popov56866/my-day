@@ -1,4 +1,4 @@
-/* MY DAY — зелёная тема, версия 7 */
+/* MY DAY — зелёная тема, версия 9 */
 *{box-sizing:border-box}
 body{margin:0;background:#0d120f;color:#eef5ef;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
@@ -59,7 +59,7 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .task input{accent-color:#a5ef6b;width:18px;height:18px}
 .task span{flex:1}
 .task.done span{text-decoration:line-through;color:#758078}
-.task-del,.goal-del{flex:none}
+.task-del{flex:none}
 
 /* Тренировка */
 .workout-timer{text-align:center}
@@ -73,8 +73,13 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 /* Цели */
 .goal-list{display:grid;gap:8px;margin-bottom:10px}
 .goal{display:flex;align-items:center;gap:10px;background:#101711;padding:11px;border-radius:11px}
-.goal input{accent-color:#a5ef6b;width:18px;height:18px}
+.goal label,.day-goal label{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1}
+.goal input[type=checkbox],.day-goal input[type=checkbox]{appearance:none;-webkit-appearance:none;width:21px;height:21px;min-width:21px;border:2px solid #314237;border-radius:6px;background:#0d140f;cursor:pointer;position:relative;margin:0}
+.goal input[type=checkbox]:checked,.day-goal input[type=checkbox]:checked{background:#a5ef6b;border-color:#a5ef6b}
+.goal input[type=checkbox]:checked::after,.day-goal input[type=checkbox]:checked::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#14200f;font-weight:800;font-size:13px}
 .goal span{flex:1}
+.goal-del{flex:none;background:#1d2720;color:#8e9b91;padding:6px 12px;font-size:14px;line-height:1;border-radius:9px}
+.goal-del:hover{background:#3a2424;color:#f0a0a0}
 .goal.done-text span{text-decoration:line-through;color:#758078}
 
 /* Календарь */
