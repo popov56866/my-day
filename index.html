@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MY DAY</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css?v=7">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<div id="auth" class="auth-wrap">
+  <form id="auth-form" class="auth-card">
+    <div class="brand-mark">MY<span>DAY</span></div>
+    <h1 id="auth-title">Войти</h1>
+    <label>Email<input id="email" type="email" required></label>
+    <label>Пароль<input id="password" type="password" required minlength="6"></label>
+    <button id="auth-submit" class="primary wide" type="submit">Войти</button>
+    <button id="toggle-auth" class="link-btn" type="button">Нет аккаунта? Зарегистрироваться</button>
+    <div id="auth-message" class="message"></div>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <div class="topbar">
+    <button id="back-home" class="ghost hidden">← Главная</button>
+    <div class="brand-mark small">MY<span>DAY</span></div>
+    <button id="logout" class="ghost">Выйти</button>
+  </div>
+  <div id="today-label" class="muted"></div>
+
+  <!-- ГЛАВНАЯ: только плитки-иконки -->
+  <section id="page-home" class="page">
+    <div class="tiles">
+      <button class="tile" data-page="tasks"><span class="tile-ic">&#10003;</span><span>Задачи</span></button>
+      <button class="tile" data-page="workout"><span class="tile-ic">&#9655;</span><span>Тренировка</span></button>
+      <button class="tile" data-page="calendar"><span class="tile-ic">&#9638;</span><span>Календарь</span></button>
+      <button class="tile" data-page="finance"><span class="tile-ic">&#8381;</span><span>Финансы</span></button>
+      <button class="tile" data-page="radio"><span class="tile-ic">&#9835;</span><span>Радио</span></button>
+      <button class="tile" data-page="notes"><span class="tile-ic">&#9998;</span><span>Заметки</span></button>
+      <button class="tile" data-page="weather"><span class="tile-ic">&#9788;</span><span>Погода</span></button>
+      <button class="tile" data-page="backup"><span class="tile-ic">&#8645;</span><span>Копия</span></button>
+    </div>
+  </section>
+
+  <!-- ЗАДАЧИ -->
+  <section id="page-tasks" class="page hidden">
+    <div class="panel">
+      <h2>Задачи на сегодня</h2>
+      <div id="task-count" class="muted">0 из 0 выполнено</div>
+      <div class="inline-form">
+        <input id="task-input" placeholder="Новая задача">
+        <button id="task-add" class="primary">+</button>
+      </div>
+      <div id="task-list" class="task-list"></div>
+    </div>
+  </section>
+
+  <!-- ТРЕНИРОВКА -->
+  <section id="page-workout" class="page hidden">
+    <div class="panel">
+      <h2>Лёгкая тренировка</h2>
+      <p class="muted">12 упражнений по 30 секунд. Между ними — 15 секунд подготовки: жди отсчёт или жми «Начать сейчас».</p>
+      <div class="workout-timer">
+        <div id="ex-name">Нажми «Начать»</div>
+        <div id="ex-timer">0:30</div>
+        <div id="ex-status" class="muted"></div>
+      </div>
+      <div class="button-row">
+        <button id="w-start" class="primary">Начать</button>
+        <button id="w-pause" class="ghost">Пауза</button>
+        <button id="w-skip" class="ghost" disabled>Начать сейчас</button>
+        <button id="w-next" class="ghost" disabled>Далее</button>
+      </div>
+      <button id="w-done" class="success wide">Отметить тренировку выполненной</button>
+      <h3>Список упражнений</h3>
+      <ol id="workout-list"></ol>
+    </div>
+  </section>
+
+  <!-- КАЛЕНДАРЬ -->
+  <section id="page-calendar" class="page hidden">
+    <div class="panel">
+      <h2>Мои цели на день</h2>
+      <p class="muted">Добавь цели: заработать 5 000 &#8381;, пройти 10 000 шагов, закрыть планы — что угодно. Цели можно удалять крестиком.</p>
+      <div class="inline-form">
+        <input id="goal-input" placeholder="Новая цель">
+        <button id="goal-add" class="primary">+</button>
+      </div>
+      <div id="goals-list" class="goal-list"></div>
+      <div id="goal-counter" class="muted">0 из 0 выполнено</div>
+      <button id="mark-today" class="primary wide" disabled>Отметить день выполненным</button>
+    </div>
+    <div class="panel">
+      <h2>Календарь</h2>
+      <div class="cal-nav">
+        <button id="cal-prev" class="ghost">&lsaquo;</button>
+        <div id="cal-month-label"></div>
+        <button id="cal-next" class="ghost">&rsaquo;</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div id="cal-hint" class="muted">Зелёный день — цели закрыты. Нажми на день, чтобы открыть меню.</div>
+    </div>
+  </section>
+
+  <!-- ФИНАНСЫ -->
+  <section id="page-finance" class="page hidden">
+    <div class="mini-grid">
+      <div class="mini"><div class="muted">Доходы</div><b id="fin-income">0 &#8381;</b></div>
+      <div class="mini"><div class="muted">Расходы</div><b id="fin-expense">0 &#8381;</b></div>
+      <div class="mini"><div class="muted">Баланс</div><b id="fin-balance">0 &#8381;</b></div>
+    </div>
+    <div class="panel">
+      <h2>Новая операция</h2>
+      <div id="finance-form">
+        <div class="seg" id="fin-type">
+          <button type="button" class="seg-btn active" data-type="expense">Расход</button>
+          <button type="button" class="seg-btn" data-type="income">Доход</button>
+        </div>
+        <label>Сумма<input id="fin-amount" type="number" step="0.01" min="0" required></label>
+        <label>Категория<select id="fin-category"></select></label>
+        <div class="inline-form">
+          <input id="fin-new-cat" placeholder="Новая категория">
+          <button type="button" id="fin-add-cat" class="ghost">+</button>
+        </div>
+      </div>
+      <div id="fin-msg" class="message"></div>
+      <button id="fin-add" class="primary wide">Добавить</button>
+    </div>
+    <div class="panel">
+      <h2>Статистика</h2>
+      <select id="fin-period">
+        <option value="month">Этот месяц</option>
+        <option value="prev">Прошлый месяц</option>
+        <option value="3m">3 месяца</option>
+        <option value="all">Всё время</option>
+        <option value="custom">Свой период</option>
+      </select>
+      <div id="fin-custom-dates" class="inline-form hidden">
+        <input id="fin-from" type="date" title="С">
+        <input id="fin-to" type="date" title="По">
+      </div>
+      <div class="mini-grid">
+        <div class="mini"><div class="muted">Доходы</div><b id="stat-income">0 &#8381;</b></div>
+        <div class="mini"><div class="muted">Расходы</div><b id="stat-expense">0 &#8381;</b></div>
+        <div class="mini"><div class="muted">Итого</div><b id="stat-balance">0 &#8381;</b></div>
+      </div>
+      <h3>Доходы по категориям</h3>
+      <div id="stat-income-cats"></div>
+      <h3>Расходы по категориям</h3>
+      <div id="stat-expense-cats"></div>
+      <h3>По месяцам (6 последних)</h3>
+      <div id="stat-months"></div>
+    </div>
+    <div class="panel">
+      <h2>История операций</h2>
+      <div id="fin-history"></div>
+    </div>
+  </section>
+
+  <!-- РАДИО -->
+  <section id="page-radio" class="page hidden">
+    <div class="panel">
+      <h2>Радио</h2>
+      <p class="muted">Выбери станцию и нажми «Играть».</p>
+      <div id="station-list" class="station-list"></div>
+      <div class="button-row">
+        <button id="radio-play" class="primary">Играть</button>
+        <button id="radio-pause" class="ghost">Пауза</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЗАМЕТКИ -->
+  <section id="page-notes" class="page hidden">
+    <div id="notes-list-view" class="panel">
+      <div class="topbar">
+        <h2>Заметки</h2>
+        <button id="note-new" class="primary">+ Новая</button>
+      </div>
+      <div id="notes-list"></div>
+    </div>
+    <div id="notes-editor" class="panel hidden">
+      <div class="topbar">
+        <button id="note-back" class="ghost">&larr; К списку</button>
+        <button id="note-del" class="danger">Удалить</button>
+      </div>
+      <textarea id="note-editor" placeholder="Текст заметки..."></textarea>
+      <div class="muted">Сохраняется автоматически</div>
+    </div>
+  </section>
+
+  <!-- ПОГОДА -->
+  <section id="page-weather" class="page hidden">
+    <div class="panel">
+      <h2>Погода</h2>
+      <div id="w-city" class="muted"></div>
+      <div class="weather-box">
+        <div id="w-temp" class="w-big">—</div>
+        <div>
+          <div id="w-desc" class="w-desc"></div>
+          <div class="w-row">
+            <div class="w-item"><span class="muted">Ощущается</span><b id="w-feels">—</b></div>
+            <div class="w-item"><span class="muted">Влажность</span><b id="w-hum">—</b></div>
+            <div class="w-item"><span class="muted">Ветер</span><b id="w-wind">—</b></div>
+          </div>
+        </div>
+      </div>
+      <div id="w-status" class="message"></div>
+      <button id="weather-refresh" class="primary">Обновить</button>
+    </div>
+  </section>
+
+  <!-- КОПИЯ -->
+  <section id="page-backup" class="page hidden">
+    <div class="panel">
+      <h2>Резервная копия</h2>
+      <p class="muted">Сохрани данные в файл или восстанови их из ранее созданной копии. Импорт применяется сразу, без подтверждений.</p>
+      <div class="button-row">
+        <button id="backup-export" class="primary">Экспортировать</button>
+        <label class="file-label">Импортировать<input id="import-file" type="file" accept="application/json" hidden></label>
+      </div>
+      <div id="backup-msg" class="message"></div>
+    </div>
+  </section>
+
+  <footer class="muted">MY DAY · Твой личный помощник</footer>
+</div>
+
+<!-- МЕНЮ ДНЯ (открывается кликом по дню в календаре) -->
+<div id="day-modal" class="modal-overlay hidden">
+  <div class="modal panel">
+    <div class="topbar">
+      <h2 id="day-title"></h2>
+      <button id="day-close" class="ghost" type="button">&#10005;</button>
+    </div>
+    <div id="day-empty-note" class="muted hidden">Сначала добавь цели в разделе «Календарь».</div>
+    <div id="day-goals"></div>
+    <div id="day-note" class="muted"></div>
+    <button id="day-mark" class="primary wide"></button>
+  </div>
+</div>
+
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
+</body>
+</html>
