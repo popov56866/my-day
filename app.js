@@ -17,7 +17,20 @@
   let noteId = null, noteSaveTimer = null, finType = 'expense';
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
 
-  const exercises = ['Ходьба на месте','Круги плечами','Наклоны головы','Подъёмы коленей','Повороты корпуса','Наклоны в стороны','Приседания неглубокие','Подъёмы на носки','Махи руками','Шаги в стороны','Лёгкая растяжка','Спокойное дыхание'];
+  const exercises = [
+    'Ходьба на месте',
+    'Круги плечами',
+    'Отжимания от пола',
+    'Планка на предплечьях',
+    'Скручивания на пресс',
+    'Велосипед на пресс',
+    '«Супермен» для спины',
+    '«Кошка-корова» для поясницы',
+    'Приседания',
+    'Подъёмы на носки',
+    'Прыжки «звёздочка»',
+    'Спокойное дыхание и растяжка'
+  ];
   const stations = [
     { name: 'Record', url: 'https://radiorecord.hostingradio.ru/rr_main96.aacp' },
     { name: 'Chill-Out', url: 'https://radiorecord.hostingradio.ru/chil96.aacp' },
@@ -134,6 +147,7 @@
     if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
     localStorage.setItem('md_page', p);
     window.scrollTo(0, 0);
+    if (p === 'weather' && $('w-temp').textContent === '—') $('weather-refresh').click();
   }
   function restorePage() {
     const h = (location.hash || '').replace('#', '');
@@ -174,7 +188,7 @@
       if (t.done) done++;
       const div = document.createElement('div');
       div.className = 'task' + (t.done ? ' done' : '');
-      div.innerHTML = '<input type="checkbox" data-k="' + esc(k) + '"' + (t.done ? ' checked' : '') + '><span>' + esc(k) + '</span><button class="task-del" data-k="' + esc(k) + '">&#10005;</button>';
+      div.innerHTML = '<input type="checkbox" data-k="' + esc(k) + '"' + (t.done ? ' checked' : '') + '><span>' + esc(k) + '</span><button class="task-del" data-k="' + esc(k) + '" title="Удалить задачу">&#10005;</button>';
       list.appendChild(div);
     });
     $('task-count').textContent = done + ' из ' + keys.length + ' выполнено';
@@ -198,7 +212,7 @@
     save(); renderTasks();
   });
 
-  // ---------- Тренировка ----------
+  // ---------- Зарядка ----------
   function renderWorkout() {
     const markedToday = state.workouts.some(w => w.date === today());
     $('w-done').disabled = markedToday;
@@ -606,13 +620,21 @@
   };
 
   // ---------- Погода ----------
+  async function cityName(lat, lon) {
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ru&lat=' + lat + '&lon=' + lon);
+      const j = await r.json();
+      const a = j.address || {};
+      return a.city || a.town || a.village || a.municipality || a.county || '';
+    } catch (e) { return ''; }
+  }
   async function loadWeather(lat, lon, city) {
     $('w-status').textContent = 'Загружаю...';
     try {
       const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto');
       const j = await r.json();
       const c = j.current;
-      $('w-city').textContent = city || '';
+      $('w-city').textContent = city || 'Твоё место';
       $('w-temp').textContent = Math.round(c.temperature_2m) + '°';
       $('w-desc').textContent = WCODES[c.weather_code] || '';
       $('w-feels').textContent = Math.round(c.apparent_temperature) + '°';
@@ -626,7 +648,10 @@
   $('weather-refresh').onclick = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
-        p => loadWeather(p.coords.latitude, p.coords.longitude, 'Твоё место'),
+        async p => {
+          const name = await cityName(p.coords.latitude, p.coords.longitude);
+          loadWeather(p.coords.latitude, p.coords.longitude, name || 'Твоё место');
+        },
         () => loadWeather(55.03, 82.92, 'Новосибирск'),
         { timeout: 6000 }
       );
