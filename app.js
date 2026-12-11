@@ -1,6 +1,10 @@
 (() => {
-  const cfg = window.MY_DAY_CONFIG || {};
-  const client = window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey) : null;
+  // ---------- Настройки Supabase: ищем под любым из привычных имён ----------
+  const cfg = window.MY_DAY_CONFIG || window.SUPABASE_CONFIG || window.CONFIG || window.config || {};
+  const supaUrl = cfg.supabaseUrl || cfg.url || cfg.SUPABASE_URL || '';
+  const supaKey = cfg.supabaseKey || cfg.key || cfg.anonKey || cfg.SUPABASE_ANON_KEY || '';
+  const client = (window.supabase && supaUrl && supaKey) ? window.supabase.createClient(supaUrl, supaKey) : null;
+
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ymd = (y, m, d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
