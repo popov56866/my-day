@@ -41,10 +41,12 @@
   ];
   const stations = [
     { name: 'Record', url: 'https://radiorecord.hostingradio.ru/rr_main96.aacp' },
+    { name: 'Rap Hits', url: 'https://radiorecord.hostingradio.ru/rap96.aacp' },
+    { name: 'Рекорд 00-х', url: 'https://radiorecord.hostingradio.ru/200096.aacp' },
     { name: 'Chill-Out', url: 'https://radiorecord.hostingradio.ru/chil96.aacp' },
     { name: 'Rock', url: 'https://radiorecord.hostingradio.ru/rock96.aacp' },
     { name: 'Deep', url: 'https://radiorecord.hostingradio.ru/deep96.aacp' },
-    { name: 'Pirate Station', url: 'https://radiorecord.hostingradio.ru/pirate96.aacp' }
+    { name: 'Ambient', url: 'https://radiorecord.hostingradio.ru/ambient96.aacp' }
   ];
   const WCODES = {0:'Ясно',1:'Преимущественно ясно',2:'Переменная облачность',3:'Пасмурно',45:'Туман',48:'Изморозь',51:'Морось',53:'Морось',55:'Морось',56:'Ледяная морось',57:'Ледяная морось',61:'Небольшой дождь',63:'Дождь',65:'Сильный дождь',66:'Ледяной дождь',67:'Ледяной дождь',71:'Небольшой снег',73:'Снег',75:'Сильный снег',77:'Снежные зёрна',80:'Ливень',81:'Ливень',82:'Сильный ливень',85:'Снегопад',86:'Снегопад',95:'Гроза',96:'Гроза с градом',99:'Гроза с градом'};
 
@@ -135,6 +137,7 @@
     showApp();
     restorePage();
     await load();
+    checkReminders();
   }
   function resetToAuth() {
     user = null;
@@ -142,6 +145,7 @@
     phase = 'idle'; running = false; remaining = DURATION; exercise = 0;
     noteId = null; dayDate = null;
     updateBadge();
+    updateDueBanner();
     $('app').classList.add('hidden');
     $('auth').classList.remove('hidden');
   }
@@ -191,7 +195,7 @@
     if (p === 'weather' && $('w-temp').textContent === '—') $('weather-refresh').click();
     if (p === 'tasks') {
       if (!$('task-date').value) $('task-date').value = today();
-      checkReminders();
+      renderTasks();
     }
   }
   function restorePage() {
@@ -225,10 +229,10 @@
 
   // ---------- Планер ----------
   function taskSortKey(t) { return (t.date || '9999') + 'T' + (t.time || '23:59'); }
-  // Задачи, время которых наступило (или прошло), но не выполнены
+  // Задачи с напоминанием, время которых наступило (или прошло), но не выполнены
   function dueTasks() {
     const nk = nowKey();
-    return state.tasks.filter(t => !t.done && (t.date + 'T' + (t.time || '23:59')) <= nk);
+    return state.tasks.filter(t => !t.done && t.time && (t.date + 'T' + t.time) <= nk);
   }
   // Красный счётчик на плитке «Планер» на главной
   function updateBadge() {
@@ -245,6 +249,20 @@
       tile.appendChild(b);
     }
     b.textContent = n;
+  }
+  // Красная полоса сверху: видна в ЛЮБОЙ вкладке, пока есть невыполненные задачи со временем
+  function updateDueBanner() {
+    let el = document.getElementById('due-banner');
+    const list = dueTasks();
+    if (!user || !list.length) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'due-banner';
+      el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:55;background:#4a1f1f;color:#ffb3b3;padding:10px 16px;font-size:14px;font-weight:600;text-align:center;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.5)';
+      el.onclick = () => openPage('tasks');
+      document.body.appendChild(el);
+    }
+    el.textContent = '🔔 Пора выполнять: ' + list.map(t => t.text).join(' · ') + ' (нажми, чтобы открыть планер)';
   }
   // Всплывающая карточка «Пора выполнять»
   function buildReminderModal() {
@@ -267,7 +285,7 @@
     list.forEach(t => {
       const d = document.createElement('div');
       d.style.cssText = 'background:#0d140f;border:1px solid #314237;border-radius:11px;padding:11px';
-      d.innerHTML = '<b style="color:#f0a0a0">' + esc(t.text) + '</b><div style="color:#8e9b91;font-size:13px;margin-top:2px">' + (t.time ? fmtDate(t.date) + ' · ' + t.time : fmtDate(t.date)) + '</div>';
+      d.innerHTML = '<b style="color:#f0a0a0">' + esc(t.text) + '</b><div style="color:#8e9b91;font-size:13px;margin-top:2px">' + fmtDate(t.date) + ' · ' + t.time + '</div>';
       el.appendChild(d);
     });
     document.getElementById('reminder-overlay').style.display = 'grid';
@@ -289,6 +307,7 @@
     });
     $('task-count').textContent = done + ' из ' + items.length + ' выполнено';
     updateBadge();
+    updateDueBanner();
   }
   $('task-add').onclick = () => {
     const v = $('task-input').value.trim();
@@ -299,6 +318,7 @@
     $('task-input').value = '';
     $('task-msg').textContent = time ? 'Напоминание прозвенит ' + fmtDate(date) + ' в ' + time + ' (если сайт открыт)' : 'Задача на ' + (date === today() ? 'сегодня' : fmtDate(date));
     save(); renderTasks();
+    checkReminders();
   };
   $('task-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('task-add').click(); } };
   $('task-list').addEventListener('change', e => {
@@ -312,9 +332,9 @@
     state.tasks = state.tasks.filter(t => t.id !== b.dataset.id);
     save(); renderTasks();
   });
-  // Проверка напоминаний: один звук + всплывающая карточка, когда наступило время задачи
+  // Проверка напоминаний: звук + карточка в момент наступления, полоса и счётчик — постоянно
   function checkReminders() {
-    if (!user) return;
+    if (!user) { updateDueBanner(); return; }
     const nk = nowKey();
     const fired = [];
     state.tasks.forEach(t => {
@@ -325,6 +345,7 @@
       }
     });
     updateBadge();
+    updateDueBanner();
     if (fired.length) {
       beep(1);
       showReminderModal(fired);
@@ -332,7 +353,10 @@
       if (!$('page-tasks').classList.contains('hidden')) renderTasks();
     }
   }
-  setInterval(checkReminders, 20000);
+  // Проверяем каждые 5 секунд + при возврате во вкладку (браузер замедляет таймеры в фоне)
+  setInterval(checkReminders, 5000);
+  window.addEventListener('focus', () => { if (user) checkReminders(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && user) checkReminders(); });
 
   // ---------- Зарядка ----------
   function renderWorkout() {
@@ -815,6 +839,7 @@
     renderTasks(); renderWorkout(); renderGoals(); renderCalendar();
     renderFin(); renderStations(); renderNotes();
     updateBadge();
+    updateDueBanner();
   }
   renderStations();
   renderAll();
