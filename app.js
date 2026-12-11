@@ -12,7 +12,8 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const money = n => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n) + ' ₽';
   const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  const blank = () => ({ tasks: {}, workouts: [], transactions: [], notes: '', notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] } });
+  const fmtDate = ds => new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] } });
 
   const PREP = 15, DURATION = 30, MAX_CATS = 10;
   let state = blank(), user = null, register = false, month = new Date();
@@ -75,8 +76,40 @@
     if (!state.categories) state.categories = { income: [], expense: [] };
     if (!state.categories.income) state.categories.income = [];
     if (!state.categories.expense) state.categories.expense = [];
+    // Задачи: старый формат {текст: {done}} → новый массив с датой, временем и флагом напоминания
+    if (state.tasks && !Array.isArray(state.tasks)) {
+      const converted = [];
+      for (const text in state.tasks) {
+        if (!text || text === 'undefined') continue;
+        converted.push({ id: uid(), text, done: !!(state.tasks[text] && state.tasks[text].done), date: today(), time: null, notified: false });
+      }
+      state.tasks = converted;
+    }
+    if (!Array.isArray(state.tasks)) state.tasks = [];
+    state.tasks.forEach(t => {
+      if (!t.id) t.id = uid();
+      if (!t.date) t.date = today();
+      if (t.time === undefined) t.time = null;
+      if (t.notified === undefined) t.notified = false;
+    });
+    // Заметки: старый формат без заголовка → первая строка становится заголовком
     if (!Array.isArray(state.notesList)) state.notesList = [];
-    if (state.notes && !state.notesList.length) state.notesList.push({ id: uid(), text: state.notes, date: '—' });
+    state.notesList.forEach(n => {
+      if (!n.id) n.id = uid();
+      if (n.title === undefined) {
+        const text = n.text || '';
+        const nl = text.indexOf('\n');
+        if (nl > 0) {
+          n.title = text.slice(0, nl).trim();
+          n.text = text.slice(nl + 1);
+        } else {
+          n.title = text.trim() || 'Без названия';
+          n.text = nl === -1 && text.trim() ? '' : (n.text || '');
+        }
+        if (!n.title) n.title = 'Без названия';
+      }
+      if (!n.date) n.date = '—';
+    });
     sanitizeGoals();
   }
   async function load() {
@@ -152,6 +185,10 @@
     localStorage.setItem('md_page', p);
     window.scrollTo(0, 0);
     if (p === 'weather' && $('w-temp').textContent === '—') $('weather-refresh').click();
+    if (p === 'tasks') {
+      if (!$('task-date').value) $('task-date').value = today();
+      checkReminders();
+    }
   }
   function restorePage() {
     const h = (location.hash || '').replace('#', '');
@@ -182,39 +219,65 @@
     }
   }
 
-  // ---------- Задачи ----------
+  // ---------- Планер ----------
+  function taskSortKey(t) { return (t.date || '9999') + 'T' + (t.time || '23:59'); }
   function renderTasks() {
     const list = $('task-list'); list.innerHTML = '';
-    const keys = Object.keys(state.tasks).sort();
+    const items = [...state.tasks].sort((a, b) => taskSortKey(a).localeCompare(taskSortKey(b)));
     let done = 0;
-    keys.forEach(k => {
-      const t = state.tasks[k];
+    items.forEach(t => {
       if (t.done) done++;
       const div = document.createElement('div');
-      div.className = 'task' + (t.done ? ' done' : '');
-      div.innerHTML = '<input type="checkbox" data-k="' + esc(k) + '"' + (t.done ? ' checked' : '') + '><span>' + esc(k) + '</span><button class="task-del" data-k="' + esc(k) + '" title="Удалить задачу">&#10005;</button>';
+      const overdue = !t.done && (t.date + 'T' + (t.time || '23:59')) < new Date().toISOString().slice(0, 16);
+      div.className = 'task' + (t.done ? ' done' : '') + (overdue ? ' overdue' : '');
+      const when = t.time ? fmtDate(t.date) + ' · ' + t.time : (t.date === today() ? 'Сегодня' : fmtDate(t.date));
+      const bell = t.time && !t.done ? ' 🔔' : '';
+      div.innerHTML = '<input type="checkbox" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + '><span>' + esc(t.text) + '</span><small class="task-when">' + when + bell + '</small><button class="task-del" data-id="' + esc(t.id) + '" title="Удалить задачу">&#10005;</button>';
       list.appendChild(div);
     });
-    $('task-count').textContent = done + ' из ' + keys.length + ' выполнено';
+    $('task-count').textContent = done + ' из ' + items.length + ' выполнено';
   }
   $('task-add').onclick = () => {
     const v = $('task-input').value.trim();
-    if (!v) return;
-    state.tasks[v] = { done: false };
+    if (!v) { $('task-msg').textContent = 'Введи текст задачи'; return; }
+    const date = $('task-date').value || today();
+    const time = $('task-time').value || null;
+    state.tasks.push({ id: uid(), text: v, done: false, date, time, notified: false });
     $('task-input').value = '';
+    $('task-msg').textContent = time ? 'Напоминание прозвенит ' + fmtDate(date) + ' в ' + time + ' (если сайт открыт)' : 'Задача на ' + (date === today() ? 'сегодня' : fmtDate(date));
     save(); renderTasks();
   };
+  $('task-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('task-add').click(); } };
   $('task-list').addEventListener('change', e => {
     if (!e.target.matches('input')) return;
-    const k = e.target.dataset.k;
-    if (k in state.tasks) { state.tasks[k].done = e.target.checked; save(); renderTasks(); }
+    const t = state.tasks.find(x => x.id === e.target.dataset.id);
+    if (t) { t.done = e.target.checked; if (t.done) t.notified = true; save(); renderTasks(); }
   });
   $('task-list').addEventListener('click', e => {
     const b = e.target.closest('.task-del');
     if (!b) return;
-    delete state.tasks[b.dataset.k];
+    state.tasks = state.tasks.filter(t => t.id !== b.dataset.id);
     save(); renderTasks();
   });
+  // Проверка напоминаний: один звуковой сигнал, когда наступило время задачи
+  function checkReminders() {
+    if (!user) return;
+    const nowKey = new Date().toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM (UTC)
+    const localKey = new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', 'T');
+    let changed = false;
+    state.tasks.forEach(t => {
+      if (t.done || !t.time || t.notified) return;
+      const due = t.date + 'T' + t.time;
+      if (due <= localKey) {
+        t.notified = true;
+        changed = true;
+        beep(1);
+        $('task-msg').textContent = '🔔 Пора: ' + t.text;
+      }
+    });
+    if (changed) { save(); if (!$('page-tasks').classList.contains('hidden')) renderTasks(); }
+  }
+  setInterval(checkReminders, 20000);
 
   // ---------- Зарядка ----------
   function renderWorkout() {
@@ -578,7 +641,7 @@
     [...state.notesList].sort((a, b) => b.id.localeCompare(a.id)).forEach(n => {
       const div = document.createElement('div');
       div.className = 'note-card';
-      div.innerHTML = '<div class="note-title">' + esc((n.text || '').slice(0, 80) || 'Без названия') + '</div><div class="muted">' + n.date + '</div>';
+      div.innerHTML = '<div class="note-title">' + esc(n.title || 'Без названия') + '</div>';
       div.onclick = () => openNote(n.id);
       list.appendChild(div);
     });
@@ -590,10 +653,11 @@
     $('note-del').textContent = 'Удалить';
     $('notes-list-view').classList.add('hidden');
     $('notes-editor').classList.remove('hidden');
+    $('note-title').value = n.title || '';
     $('note-editor').value = n.text || '';
   }
   $('note-new').onclick = () => {
-    const n = { id: uid(), text: '', date: new Date().toLocaleDateString('ru-RU') };
+    const n = { id: uid(), title: '', text: '', date: new Date().toLocaleDateString('ru-RU') };
     state.notesList.push(n);
     save(); openNote(n.id);
   };
@@ -602,14 +666,17 @@
     $('notes-list-view').classList.remove('hidden');
     noteId = null; renderNotes();
   };
-  $('note-editor').oninput = () => {
+  function saveCurrentNote() {
     const n = state.notesList.find(x => x.id === noteId);
     if (!n) return;
+    n.title = $('note-title').value.trim() || 'Без названия';
     n.text = $('note-editor').value;
     n.date = new Date().toLocaleDateString('ru-RU');
     clearTimeout(noteSaveTimer);
     noteSaveTimer = setTimeout(save, 600);
-  };
+  }
+  $('note-title').oninput = saveCurrentNote;
+  $('note-editor').oninput = saveCurrentNote;
   $('note-del').onclick = () => {
     if (!noteDelConfirm) {
       noteDelConfirm = true;
