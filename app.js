@@ -13,6 +13,8 @@
   const money = n => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(n) + ' ₽';
   const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const fmtDate = ds => new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  // Текущий момент в формате YYYY-MM-DDTHH:MM по локальным часам устройства
+  const nowKey = () => new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', 'T');
   const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] } });
 
   const PREP = 15, DURATION = 30, MAX_CATS = 10;
@@ -21,6 +23,7 @@
   let audioCtx = null, radioAudio = null, currentStation = 0;
   let noteId = null, noteSaveTimer = null, finType = 'expense';
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
+  let reminderModalBuilt = false;
 
   const exercises = [
     'Ходьба на месте',
@@ -138,6 +141,7 @@
     state = blank();
     phase = 'idle'; running = false; remaining = DURATION; exercise = 0;
     noteId = null; dayDate = null;
+    updateBadge();
     $('app').classList.add('hidden');
     $('auth').classList.remove('hidden');
   }
@@ -221,14 +225,62 @@
 
   // ---------- Планер ----------
   function taskSortKey(t) { return (t.date || '9999') + 'T' + (t.time || '23:59'); }
+  // Задачи, время которых наступило (или прошло), но не выполнены
+  function dueTasks() {
+    const nk = nowKey();
+    return state.tasks.filter(t => !t.done && (t.date + 'T' + (t.time || '23:59')) <= nk);
+  }
+  // Красный счётчик на плитке «Планер» на главной
+  function updateBadge() {
+    const tile = document.querySelector('.tile[data-page="tasks"]');
+    if (!tile) return;
+    let b = tile.querySelector('.tile-badge');
+    const n = dueTasks().length;
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('span');
+      b.className = 'tile-badge';
+      b.style.cssText = 'position:absolute;top:6px;right:8px;background:#f08080;color:#3a1414;border-radius:999px;min-width:20px;height:20px;line-height:20px;font-size:12px;font-weight:800;text-align:center;padding:0 5px;box-shadow:0 2px 8px rgba(240,128,128,.5)';
+      tile.style.position = 'relative';
+      tile.appendChild(b);
+    }
+    b.textContent = n;
+  }
+  // Всплывающая карточка «Пора выполнять»
+  function buildReminderModal() {
+    reminderModalBuilt = true;
+    const overlay = document.createElement('div');
+    overlay.id = 'reminder-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(5,10,6,.78);display:none;place-items:center;padding:18px;z-index:60';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'width:min(100%,430px);max-height:86vh;overflow:auto;background:#151d18;border:1px solid #a5ef6b;border-radius:20px;padding:22px;box-shadow:0 0 30px rgba(165,239,107,.25);animation:modalIn .3s ease both';
+    panel.innerHTML = '<h2 style="margin:0 0 12px;font-size:19px">Пора выполнять</h2><div id="reminder-list" style="display:grid;gap:8px;margin-bottom:16px"></div><button id="reminder-ok" style="width:100%;padding:12px;border:0;border-radius:12px;background:#a5ef6b;color:#14200f;font-weight:800;cursor:pointer;font-size:15px">Понял</button>';
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    overlay.querySelector('#reminder-ok').onclick = () => { overlay.style.display = 'none'; };
+  }
+  function showReminderModal(list) {
+    if (!list.length) return;
+    if (!reminderModalBuilt) buildReminderModal();
+    const el = document.getElementById('reminder-list');
+    el.innerHTML = '';
+    list.forEach(t => {
+      const d = document.createElement('div');
+      d.style.cssText = 'background:#0d140f;border:1px solid #314237;border-radius:11px;padding:11px';
+      d.innerHTML = '<b style="color:#f0a0a0">' + esc(t.text) + '</b><div style="color:#8e9b91;font-size:13px;margin-top:2px">' + (t.time ? fmtDate(t.date) + ' · ' + t.time : fmtDate(t.date)) + '</div>';
+      el.appendChild(d);
+    });
+    document.getElementById('reminder-overlay').style.display = 'grid';
+  }
   function renderTasks() {
     const list = $('task-list'); list.innerHTML = '';
+    const nk = nowKey();
     const items = [...state.tasks].sort((a, b) => taskSortKey(a).localeCompare(taskSortKey(b)));
     let done = 0;
     items.forEach(t => {
       if (t.done) done++;
       const div = document.createElement('div');
-      const overdue = !t.done && (t.date + 'T' + (t.time || '23:59')) < new Date().toISOString().slice(0, 16);
+      const overdue = !t.done && (t.date + 'T' + (t.time || '23:59')) <= nk;
       div.className = 'task' + (t.done ? ' done' : '') + (overdue ? ' overdue' : '');
       const when = t.time ? fmtDate(t.date) + ' · ' + t.time : (t.date === today() ? 'Сегодня' : fmtDate(t.date));
       const bell = t.time && !t.done ? ' 🔔' : '';
@@ -236,6 +288,7 @@
       list.appendChild(div);
     });
     $('task-count').textContent = done + ' из ' + items.length + ' выполнено';
+    updateBadge();
   }
   $('task-add').onclick = () => {
     const v = $('task-input').value.trim();
@@ -259,23 +312,25 @@
     state.tasks = state.tasks.filter(t => t.id !== b.dataset.id);
     save(); renderTasks();
   });
-  // Проверка напоминаний: один звуковой сигнал, когда наступило время задачи
+  // Проверка напоминаний: один звук + всплывающая карточка, когда наступило время задачи
   function checkReminders() {
     if (!user) return;
-    const nowKey = new Date().toISOString().slice(0, 16); // YYYY-MM-DDTHH:MM (UTC)
-    const localKey = new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', 'T');
-    let changed = false;
+    const nk = nowKey();
+    const fired = [];
     state.tasks.forEach(t => {
       if (t.done || !t.time || t.notified) return;
-      const due = t.date + 'T' + t.time;
-      if (due <= localKey) {
+      if (t.date + 'T' + t.time <= nk) {
         t.notified = true;
-        changed = true;
-        beep(1);
-        $('task-msg').textContent = '🔔 Пора: ' + t.text;
+        fired.push(t);
       }
     });
-    if (changed) { save(); if (!$('page-tasks').classList.contains('hidden')) renderTasks(); }
+    updateBadge();
+    if (fired.length) {
+      beep(1);
+      showReminderModal(fired);
+      save();
+      if (!$('page-tasks').classList.contains('hidden')) renderTasks();
+    }
   }
   setInterval(checkReminders, 20000);
 
@@ -759,6 +814,7 @@
   function renderAll() {
     renderTasks(); renderWorkout(); renderGoals(); renderCalendar();
     renderFin(); renderStations(); renderNotes();
+    updateBadge();
   }
   renderStations();
   renderAll();
