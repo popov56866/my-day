@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MY DAY</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -47,7 +47,7 @@
   <!-- ГЛАВНАЯ: только плитки-иконки -->
   <section id="page-home" class="page">
     <div class="tiles">
-      <button class="tile" data-page="tasks"><span class="tile-ic">&#10003;</span><span>Задачи</span></button>
+      <button class="tile" data-page="tasks"><span class="tile-ic">&#10003;</span><span>Планер</span></button>
       <button class="tile" data-page="workout"><span class="tile-ic">&#9655;</span><span>Зарядка</span></button>
       <button class="tile" data-page="calendar"><span class="tile-ic">&#9638;</span><span>Календарь</span></button>
       <button class="tile" data-page="finance"><span class="tile-ic">&#8381;</span><span>Финансы</span></button>
@@ -58,14 +58,19 @@
     </div>
   </section>
 
-  <!-- ЗАДАЧИ -->
+  <!-- ПЛАНЕР -->
   <section id="page-tasks" class="page hidden">
     <div class="panel">
-      <h2>Задачи на сегодня</h2>
+      <h2>Планер</h2>
       <div id="task-count" class="muted">0 из 0 выполнено</div>
-      <div class="inline-form">
-        <input id="task-input" placeholder="Новая задача">
-        <button id="task-add" class="primary">+</button>
+      <div id="planner-form">
+        <input id="task-input" placeholder="Что нужно сделать">
+        <div class="planner-row">
+          <label class="mini-label">Дата<input id="task-date" type="date"></label>
+          <label class="mini-label">Напоминание в<input id="task-time" type="time"></label>
+        </div>
+        <div id="task-msg" class="muted">Дата по умолчанию — сегодня. Укажи время, если нужен звуковой сигнал.</div>
+        <button id="task-add" class="primary wide">Добавить</button>
       </div>
       <div id="task-list" class="task-list"></div>
     </div>
@@ -201,6 +206,7 @@
         <button id="note-back" class="ghost">&larr; К списку</button>
         <button id="note-del" class="danger">Удалить</button>
       </div>
+      <input id="note-title" placeholder="Заголовок заметки">
       <textarea id="note-editor" placeholder="Текст заметки..."></textarea>
       <div class="muted">Сохраняется автоматически</div>
     </div>
@@ -259,6 +265,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
