@@ -233,6 +233,8 @@
     $('w-next').disabled = phase === 'idle';
     $('workout-list').innerHTML = exercises.map((e, i) =>
       '<li class="' + (phase !== 'idle' && i < exercise ? 'done' : '') + '">' + esc(e) + '</li>').join('');
+    const bar = $('ex-progress');
+    if (bar) bar.style.width = (phase === 'idle' ? 0 : Math.round((exercise + (phase === 'prep' ? 0.5 : 1)) / exercises.length * 100)) + '%';
   }
   function tick() {
     if (!running) return;
