@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MY DAY</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=14">
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -54,7 +54,7 @@
       <button class="tile" data-page="radio"><span class="tile-ic">&#9835;</span><span>Радио</span></button>
       <button class="tile" data-page="notes"><span class="tile-ic">&#9998;</span><span>Заметки</span></button>
       <button class="tile" data-page="weather"><span class="tile-ic">&#9788;</span><span>Погода</span></button>
-      <button class="tile" data-page="backup"><span class="tile-ic">&#8645;</span><span>Копия</span></button>
+      <button class="tile" data-page="shopping"><span class="tile-ic">&#128722;</span><span>Покупки</span></button>
     </div>
   </section>
 
@@ -227,25 +227,28 @@
           </div>
         </div>
       </div>
-      <h3 class="forecast-h">По часам (ближайшие 24 часа)</h3>
-      <div id="w-hourly" class="hour-scroll"></div>
-      <h3 class="forecast-h">На 5 дней</h3>
-      <div id="w-daily"></div>
+      <div class="seg" id="w-tabs">
+        <button type="button" class="seg-btn active" data-view="hours">По часам</button>
+        <button type="button" class="seg-btn" data-view="days">5 дней</button>
+      </div>
+      <div id="w-hourly"></div>
+      <div id="w-daily" class="hidden"></div>
       <div id="w-status" class="message"></div>
       <button id="weather-refresh" class="primary">Обновить</button>
     </div>
   </section>
 
-  <!-- КОПИЯ -->
-  <section id="page-backup" class="page hidden">
+  <!-- ПОКУПКИ -->
+  <section id="page-shopping" class="page hidden">
     <div class="panel">
-      <h2>Резервная копия</h2>
-      <p class="muted">Сохрани данные в файл или восстанови их из ранее созданной копии. Импорт применяется сразу, без подтверждений.</p>
-      <div class="button-row">
-        <button id="backup-export" class="primary">Экспортировать</button>
-        <label class="file-label">Импортировать<input id="import-file" type="file" accept="application/json" hidden></label>
+      <h2>Покупки</h2>
+      <label class="shop-toggle"><input type="checkbox" id="shop-price-mode"><span>Считать цены: включи, чтобы вносить цену каждой покупки и видеть общую сумму</span></label>
+      <div class="inline-form">
+        <input id="shop-input" placeholder="Что купить">
+        <button id="shop-add" class="primary">+</button>
       </div>
-      <div id="backup-msg" class="message"></div>
+      <div id="shop-total" class="shop-total hidden"></div>
+      <div id="shop-list" class="task-list"></div>
     </div>
   </section>
 
@@ -268,6 +271,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
