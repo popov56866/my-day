@@ -1,4 +1,4 @@
-/* MY DAY — зелёная тема, версия 13 */
+/* MY DAY — зелёная тема, версия 14 */
 *{box-sizing:border-box}
 body{margin:0;background:#0d120f;color:#eef5ef;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
@@ -92,6 +92,8 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .task-when{color:#8e9b91;font-size:12px;white-space:nowrap}
 .task-del,.goal-del,.fin-del{flex:none;background:#1d2720;color:#8e9b91;padding:6px 12px;font-size:14px;line-height:1;border-radius:9px;transition:background .2s ease,color .2s ease,transform .15s ease}
 .task-del:hover,.goal-del:hover,.fin-del:hover{background:#3a2424;color:#f0a0a0;transform:scale(1.08)}
+.shop-price{width:110px;flex:none;background:#0d140f;border:1px solid #314237;border-radius:9px;padding:8px;color:#fff;outline:none;transition:border-color .2s ease;color-scheme:dark}
+.shop-price:focus{border-color:#a5ef6b}
 
 /* Зарядка — таймер крупными зелёными цифрами, как температура в погоде */
 .workout-timer{text-align:center}
@@ -145,7 +147,7 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .tx:last-child{border-bottom:0}
 .tx small{color:#8e9b91}
 
-/* Переключатели периода и типа */
+/* Переключатели периода, типа и вида погоды */
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
 .seg-btn{background:#19221c;color:#a8b7ac;padding:9px 14px;border-radius:10px;font-size:14px}
 .seg-btn:hover{color:#eef5ef}
@@ -177,15 +179,16 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .w-item{display:grid;gap:4px}
 .w-item strong{font-size:26px}
 
-/* Погода — прогноз по часам и на 5 дней */
-.forecast-h{margin:18px 0 8px;font-size:15px}
-.hour-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-.hour-cell{flex:0 0 auto;min-width:62px;background:#101711;border:1px solid #26342a;border-radius:11px;padding:8px 6px;text-align:center;animation:wIn .4s ease both}
-.hour-cell small{display:block;color:#8e9b91;font-size:11px;white-space:nowrap}
-.hour-cell b{display:block;color:#a5ef6b;font-size:17px;margin:3px 0}
+/* Погода — почасовой список и кривая на 5 дней */
 .day-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101711;border:1px solid #26342a;border-radius:11px;padding:10px 12px;margin:6px 0;animation:wIn .4s ease both}
 .day-row b{color:#a5ef6b}
 .day-temp{color:#eef5ef;white-space:nowrap}
+.chart-wrap{display:grid;gap:6px}
+.w-chart{width:100%;height:150px;display:block}
+.day-cols{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px}
+.day-cols b{color:#eef5ef;display:block}
+.day-cols .muted{font-size:11px}
+.chart-legend{font-size:12px;text-align:center}
 
 /* Радио */
 .station-list{display:grid;gap:8px}
@@ -193,12 +196,18 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .station:hover{color:#eef5ef}
 .station.active{background:#274a2b;color:#b8ff91;font-weight:700;animation:glowPulse 2.5s ease-in-out infinite}
 
+/* Покупки */
+.shop-toggle{display:flex;align-items:center;gap:10px;margin:4px 0 12px;cursor:pointer;color:#c5d3c8;font-size:14px}
+.shop-toggle input{accent-color:#a5ef6b;width:19px;height:19px;min-width:19px;cursor:pointer}
+.shop-total{background:#274a2b;color:#b8ff91;font-weight:800;border-radius:11px;padding:12px 14px;margin:10px 0;animation:fadeIn .3s ease;text-align:center;font-size:16px}
+
 @media(max-width:560px){
   .w-big{font-size:60px}
   .mini-grid{grid-template-columns:1fr}
   .button-row{flex-wrap:wrap}
   .button-row button{flex:1 1 40%}
   .planner-row{flex-direction:column}
+  .shop-price{width:90px}
 }
 
 /* Уважение к системной настройке: если анимации отключены — не мучаем пользователя */
