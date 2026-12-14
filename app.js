@@ -24,7 +24,7 @@
   let noteId = null, noteSaveTimer = null, finType = 'expense';
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
   let reminderModalBuilt = false;
-  let weatherView = 'hours', weatherData = null, shopSaveTimer = null;
+  let weatherView = null, weatherData = null, shopSaveTimer = null;
 
   // Комплекс от расслабляющих к интенсивным
   const exercises = [
@@ -204,6 +204,7 @@
       if (!$('task-date').value) $('task-date').value = today();
       renderTasks();
     }
+    if (p === 'shopping') renderShopping();
   }
   function restorePage() {
     const h = (location.hash || '').replace('#', '');
@@ -787,13 +788,15 @@
       return a.city || a.town || a.village || a.municipality || a.county || '';
     } catch (e) { return ''; }
   }
-  // Кнопки «По часам» / «5 дней»
-  document.querySelectorAll('#w-tabs .seg-btn').forEach(b => b.onclick = () => {
-    weatherView = b.dataset.view;
+  // Кнопки «По часам» / «5 дней»: содержимое скрыто, пока раздел не выбран
+  function setWeatherView(v) {
+    // Повторное нажатие на активную кнопку закрывает раздел
+    weatherView = (weatherView === v) ? null : v;
     document.querySelectorAll('#w-tabs .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.view === weatherView));
     $('w-hourly').classList.toggle('hidden', weatherView !== 'hours');
     $('w-daily').classList.toggle('hidden', weatherView !== 'days');
-  });
+  }
+  document.querySelectorAll('#w-tabs .seg-btn').forEach(b => b.onclick = () => setWeatherView(b.dataset.view));
   // Почасовой прогноз: вертикальный список по центру, прокручивается вниз
   function renderHourly(j) {
     const box = $('w-hourly'); box.innerHTML = '';
@@ -872,6 +875,15 @@
       $('w-wind').textContent = Math.round(c.wind_speed_10m) + ' км/ч';
       renderHourly(j);
       renderDailyChart(j);
+      // Разделы «По часам» и «5 дней» остаются скрытыми, пока пользователь сам их не откроет
+      if (weatherView === null) {
+        $('w-hourly').classList.add('hidden');
+        $('w-daily').classList.add('hidden');
+        document.querySelectorAll('#w-tabs .seg-btn').forEach(x => x.classList.remove('active'));
+      } else {
+        $('w-hourly').classList.toggle('hidden', weatherView !== 'hours');
+        $('w-daily').classList.toggle('hidden', weatherView !== 'days');
+      }
       $('w-status').textContent = '';
       const wb = document.querySelector('.weather-box');
       if (wb) { wb.classList.remove('updated'); void wb.offsetWidth; wb.classList.add('updated'); }
@@ -893,6 +905,9 @@
   };
 
   // ---------- Покупки ----------
+  function shoppingTotal() {
+    return state.purchases.filter(p => p.done).reduce((s, p) => s + (Number(p.price) || 0), 0);
+  }
   function renderShopping() {
     $('shop-price-mode').checked = !!state.shopPriceMode;
     const list = $('shop-list'); list.innerHTML = '';
@@ -901,19 +916,24 @@
     } else {
       state.purchases.forEach(p => {
         const div = document.createElement('div');
-        div.className = 'task' + (p.done ? ' done' : '');
-        div.innerHTML = '<input type="checkbox" data-id="' + esc(p.id) + '"' + (p.done ? ' checked' : '') + '><span>' + esc(p.text) + '</span>' +
-          (state.shopPriceMode ? '<input type="number" class="shop-price" data-id="' + esc(p.id) + '" min="0" step="0.01" placeholder="Цена" value="' + (p.price || '') + '">' : '') +
-          '<button class="task-del" data-id="' + esc(p.id) + '" title="Удалить">&#10005;</button>';
+        div.className = 'task shop-row' + (p.done ? ' done' : '');
+        let inner = '<input type="checkbox" data-id="' + esc(p.id) + '"' + (p.done ? ' checked' : '') + '><span class="shop-name">' + esc(p.text) + '</span>';
+        if (state.shopPriceMode) {
+          // Поле цены всегда видно: вводишь — значение сразу видно в строке этой покупки
+          inner += '<input type="number" class="shop-price" data-id="' + esc(p.id) + '" min="0" step="0.01" placeholder="Цена, ₽" value="' + (p.price ? p.price : '') + '">';
+          // Рядом с чекбоксом дублируем сумму цифрами зелёным
+          inner += '<small class="shop-price-label">' + (p.price ? money(p.price) : '') + '</small>';
+        }
+        inner += '<button class="task-del" data-id="' + esc(p.id) + '" title="Удалить">&#10005;</button>';
+        div.innerHTML = inner;
         list.appendChild(div);
       });
     }
     // Общая сумма — только когда режим цен включён
-    const total = state.purchases.filter(p => p.done).reduce((s, p) => s + (Number(p.price) || 0), 0);
     const t = $('shop-total');
     if (state.shopPriceMode) {
       t.classList.remove('hidden');
-      t.textContent = 'Потрачено: ' + money(total);
+      t.textContent = 'Потрачено: ' + money(shoppingTotal());
     } else {
       t.classList.add('hidden');
     }
@@ -940,8 +960,10 @@
     const p = state.purchases.find(x => x.id === e.target.dataset.id);
     if (!p) return;
     p.price = parseFloat(e.target.value) || 0;
-    const total = state.purchases.filter(x => x.done).reduce((s, x) => s + (Number(x.price) || 0), 0);
-    $('shop-total').textContent = 'Потрачено: ' + money(total);
+    // Сумма конкретной покупки видна сразу рядом с названием
+    const label = e.target.closest('.shop-row').querySelector('.shop-price-label');
+    if (label) label.textContent = p.price ? money(p.price) : '';
+    $('shop-total').textContent = 'Потрачено: ' + money(shoppingTotal());
     clearTimeout(shopSaveTimer);
     shopSaveTimer = setTimeout(save, 600);
   });
