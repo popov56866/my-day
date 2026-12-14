@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MY DAY</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -54,7 +54,7 @@
       <button class="tile" data-page="radio"><span class="tile-ic">&#9835;</span><span>Радио</span></button>
       <button class="tile" data-page="notes"><span class="tile-ic">&#9998;</span><span>Заметки</span></button>
       <button class="tile" data-page="weather"><span class="tile-ic">&#9788;</span><span>Погода</span></button>
-      <button class="tile" data-page="shopping"><span class="tile-ic">&#128722;</span><span>Покупки</span></button>
+      <button class="tile" data-page="shopping"><span class="tile-ic">&#9776;</span><span>Покупки</span></button>
     </div>
   </section>
 
@@ -227,11 +227,12 @@
           </div>
         </div>
       </div>
+      <p class="muted">Выбери раздел: «По часам» или «5 дней» — данные откроются после нажатия.</p>
       <div class="seg" id="w-tabs">
-        <button type="button" class="seg-btn active" data-view="hours">По часам</button>
+        <button type="button" class="seg-btn" data-view="hours">По часам</button>
         <button type="button" class="seg-btn" data-view="days">5 дней</button>
       </div>
-      <div id="w-hourly"></div>
+      <div id="w-hourly" class="hidden"></div>
       <div id="w-daily" class="hidden"></div>
       <div id="w-status" class="message"></div>
       <button id="weather-refresh" class="primary">Обновить</button>
@@ -271,6 +272,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
