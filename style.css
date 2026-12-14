@@ -1,4 +1,4 @@
-/* MY DAY — зелёная тема, версия 12 */
+/* MY DAY — зелёная тема, версия 13 */
 *{box-sizing:border-box}
 body{margin:0;background:#0d120f;color:#eef5ef;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
@@ -93,11 +93,11 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .task-del,.goal-del,.fin-del{flex:none;background:#1d2720;color:#8e9b91;padding:6px 12px;font-size:14px;line-height:1;border-radius:9px;transition:background .2s ease,color .2s ease,transform .15s ease}
 .task-del:hover,.goal-del:hover,.fin-del:hover{background:#3a2424;color:#f0a0a0;transform:scale(1.08)}
 
-/* Зарядка */
+/* Зарядка — таймер крупными зелёными цифрами, как температура в погоде */
 .workout-timer{text-align:center}
-.timer{font-size:64px;font-weight:800;color:#a5ef6b;margin:18px 0 0;font-variant-numeric:tabular-nums;animation:breathe 3s ease-in-out infinite}
-.timer-sub{color:#c3d0c6;min-height:28px;animation:fadeIn .4s ease}
-.exercise-name{font-weight:700;min-height:24px;animation:pageIn .3s ease}
+#ex-timer{font-size:76px;font-weight:800;color:#a5ef6b;line-height:1.15;font-variant-numeric:tabular-nums}
+#ex-name{font-weight:700;min-height:24px;animation:pageIn .3s ease}
+@media(max-width:560px){#ex-timer{font-size:60px}}
 .progress{height:8px;background:#29362d;border-radius:9px;overflow:hidden;margin:20px 0}
 .progress div{height:100%;width:0;background:#a5ef6b;border-radius:9px;transition:width .5s ease}
 .button-row .primary,.button-row .success,.button-row .ghost{flex:1}
@@ -176,6 +176,16 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .w-row{display:flex;justify-content:space-around;gap:14px;flex-wrap:wrap;text-align:center}
 .w-item{display:grid;gap:4px}
 .w-item strong{font-size:26px}
+
+/* Погода — прогноз по часам и на 5 дней */
+.forecast-h{margin:18px 0 8px;font-size:15px}
+.hour-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.hour-cell{flex:0 0 auto;min-width:62px;background:#101711;border:1px solid #26342a;border-radius:11px;padding:8px 6px;text-align:center;animation:wIn .4s ease both}
+.hour-cell small{display:block;color:#8e9b91;font-size:11px;white-space:nowrap}
+.hour-cell b{display:block;color:#a5ef6b;font-size:17px;margin:3px 0}
+.day-row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#101711;border:1px solid #26342a;border-radius:11px;padding:10px 12px;margin:6px 0;animation:wIn .4s ease both}
+.day-row b{color:#a5ef6b}
+.day-temp{color:#eef5ef;white-space:nowrap}
 
 /* Радио */
 .station-list{display:grid;gap:8px}
