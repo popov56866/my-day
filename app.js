@@ -25,19 +25,17 @@
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
   let reminderModalBuilt = false;
 
+  // Комплекс от расслабляющих к интенсивным
   const exercises = [
-    'Ходьба на месте',
     'Круги плечами',
-    'Отжимания от пола',
-    'Планка на предплечьях',
+    'Махи руками',
+    'Наклоны в стороны',
+    'Боковые наклоны к полу',
+    'Бег на месте',
     'Скручивания на пресс',
     'Велосипед на пресс',
-    '«Супермен» для спины',
-    '«Кошка-корова» для поясницы',
-    'Приседания',
-    'Подъёмы на носки',
-    'Прыжки «звёздочка»',
-    'Спокойное дыхание и растяжка'
+    'Планка на предплечьях',
+    'Берпи'
   ];
   const stations = [
     { name: 'Record', url: 'https://radiorecord.hostingradio.ru/rr_main96.aacp' },
@@ -365,7 +363,7 @@
     if (phase === 'idle') {
       $('ex-name').textContent = 'Нажми «Начать»';
       $('ex-timer').textContent = fmt(DURATION);
-      $('ex-status').textContent = markedToday ? 'Сегодня уже отмечена' : '12 упражнений ждут тебя';
+      $('ex-status').textContent = markedToday ? 'Сегодня уже отмечена' : exercises.length + ' упражнений ждут тебя';
     } else if (phase === 'prep') {
       $('ex-name').textContent = 'Подготовка: ' + exercises[exercise];
       $('ex-timer').textContent = fmt(remaining);
@@ -780,10 +778,43 @@
       return a.city || a.town || a.village || a.municipality || a.county || '';
     } catch (e) { return ''; }
   }
+  function renderHourly(j) {
+    const box = $('w-hourly'); box.innerHTML = '';
+    const h = j.hourly;
+    if (!h || !h.time) { box.innerHTML = '<div class="muted">Нет данных по часам</div>'; return; }
+    const nowH = nowKey().slice(0, 13); // YYYY-MM-DDTHH
+    let idx = h.time.findIndex(t => t.slice(0, 13) >= nowH);
+    if (idx < 0) idx = 0;
+    const times = h.time.slice(idx, idx + 24);
+    const temps = h.temperature_2m.slice(idx, idx + 24);
+    const codes = h.weather_code.slice(idx, idx + 24);
+    times.forEach((t, i) => {
+      const c = document.createElement('div');
+      c.className = 'hour-cell';
+      c.title = WCODES[codes[i]] || '';
+      c.innerHTML = '<small>' + t.slice(11, 16) + '</small><b>' + Math.round(temps[i]) + '°</b><small>' + (WCODES[codes[i]] || '') + '</small>';
+      box.appendChild(c);
+    });
+  }
+  function renderDaily(j) {
+    const box = $('w-daily'); box.innerHTML = '';
+    const d = j.daily;
+    if (!d || !d.time) { box.innerHTML = '<div class="muted">Нет прогноза на дни</div>'; return; }
+    d.time.slice(0, 5).forEach((ds, i) => {
+      const name = new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
+      const desc = WCODES[d.weather_code[i]] || '';
+      const row = document.createElement('div');
+      row.className = 'day-row';
+      row.innerHTML = '<b>' + esc(name) + '</b><span>' + esc(desc) + '</span><span class="day-temp"><b>' + Math.round(d.temperature_2m_max[i]) + '°</b> <span class="muted">/ ' + Math.round(d.temperature_2m_min[i]) + '°</span></span>';
+      box.appendChild(row);
+    });
+  }
   async function loadWeather(lat, lon, city) {
     $('w-status').textContent = 'Загружаю...';
     try {
-      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto');
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+        '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+        '&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto');
       const j = await r.json();
       const c = j.current;
       $('w-city').textContent = city || 'Твоё место';
@@ -792,7 +823,11 @@
       $('w-feels').textContent = Math.round(c.apparent_temperature) + '°';
       $('w-hum').textContent = c.relative_humidity_2m + '%';
       $('w-wind').textContent = Math.round(c.wind_speed_10m) + ' км/ч';
+      renderHourly(j);
+      renderDaily(j);
       $('w-status').textContent = '';
+      const wb = document.querySelector('.weather-box');
+      if (wb) { wb.classList.remove('updated'); void wb.offsetWidth; wb.classList.add('updated'); }
     } catch (e) {
       $('w-status').textContent = 'Не удалось загрузить погоду. Проверь интернет и нажми «Обновить».';
     }
