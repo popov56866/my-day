@@ -15,7 +15,7 @@
   const fmtDate = ds => new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   // Текущий момент в формате YYYY-MM-DDTHH:MM по локальным часам устройства
   const nowKey = () => new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', 'T');
-  const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] } });
+  const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] }, purchases: [], shopPriceMode: false });
 
   const PREP = 15, DURATION = 30, MAX_CATS = 10;
   let state = blank(), user = null, register = false, month = new Date();
@@ -24,6 +24,7 @@
   let noteId = null, noteSaveTimer = null, finType = 'expense';
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
   let reminderModalBuilt = false;
+  let weatherView = 'hours', weatherData = null, shopSaveTimer = null;
 
   // Комплекс от расслабляющих к интенсивным
   const exercises = [
@@ -113,6 +114,14 @@
       }
       if (!n.date) n.date = '—';
     });
+    // Покупки: список с ценами и режим подсчёта
+    if (!Array.isArray(state.purchases)) state.purchases = [];
+    state.purchases.forEach(p => {
+      if (!p.id) p.id = uid();
+      if (p.done === undefined) p.done = false;
+      if (p.price === undefined) p.price = 0;
+    });
+    if (state.shopPriceMode === undefined) state.shopPriceMode = false;
     sanitizeGoals();
   }
   async function load() {
@@ -180,7 +189,7 @@
   }
 
   // ---------- Навигация ----------
-  const PAGES = ['home','tasks','workout','calendar','finance','radio','notes','weather','backup'];
+  const PAGES = ['home','tasks','workout','calendar','finance','radio','notes','weather','shopping'];
   function openPage(p) {
     if (!PAGES.includes(p)) p = 'home';
     document.querySelectorAll('.page').forEach(el => el.classList.add('hidden'));
@@ -569,10 +578,10 @@
   // ---------- Финансы ----------
   function setType(t) {
     finType = t;
-    document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.type === t));
+    document.querySelectorAll('#fin-type .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.type === t));
     renderCatSelect();
   }
-  document.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => setType(b.dataset.type));
+  document.querySelectorAll('#fin-type .seg-btn').forEach(b => b.onclick = () => setType(b.dataset.type));
   function renderCatSelect() {
     const sel = $('fin-category'); sel.innerHTML = '';
     const cats = state.categories[finType] || [];
@@ -778,6 +787,14 @@
       return a.city || a.town || a.village || a.municipality || a.county || '';
     } catch (e) { return ''; }
   }
+  // Кнопки «По часам» / «5 дней»
+  document.querySelectorAll('#w-tabs .seg-btn').forEach(b => b.onclick = () => {
+    weatherView = b.dataset.view;
+    document.querySelectorAll('#w-tabs .seg-btn').forEach(x => x.classList.toggle('active', x.dataset.view === weatherView));
+    $('w-hourly').classList.toggle('hidden', weatherView !== 'hours');
+    $('w-daily').classList.toggle('hidden', weatherView !== 'days');
+  });
+  // Почасовой прогноз: вертикальный список по центру, прокручивается вниз
   function renderHourly(j) {
     const box = $('w-hourly'); box.innerHTML = '';
     const h = j.hourly;
@@ -789,25 +806,54 @@
     const temps = h.temperature_2m.slice(idx, idx + 24);
     const codes = h.weather_code.slice(idx, idx + 24);
     times.forEach((t, i) => {
-      const c = document.createElement('div');
-      c.className = 'hour-cell';
-      c.title = WCODES[codes[i]] || '';
-      c.innerHTML = '<small>' + t.slice(11, 16) + '</small><b>' + Math.round(temps[i]) + '°</b><small>' + (WCODES[codes[i]] || '') + '</small>';
-      box.appendChild(c);
+      const row = document.createElement('div');
+      row.className = 'day-row';
+      row.innerHTML = '<b>' + esc(t.slice(11, 16)) + '</b><span>' + esc(WCODES[codes[i]] || '') + '</span><span class="day-temp"><b>' + Math.round(temps[i]) + '°</b></span>';
+      box.appendChild(row);
     });
   }
-  function renderDaily(j) {
+  // Пятидневка: плавная кривая на всю ширину, без горизонтального скролла
+  function renderDailyChart(j) {
     const box = $('w-daily'); box.innerHTML = '';
     const d = j.daily;
     if (!d || !d.time) { box.innerHTML = '<div class="muted">Нет прогноза на дни</div>'; return; }
-    d.time.slice(0, 5).forEach((ds, i) => {
-      const name = new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' });
-      const desc = WCODES[d.weather_code[i]] || '';
-      const row = document.createElement('div');
-      row.className = 'day-row';
-      row.innerHTML = '<b>' + esc(name) + '</b><span>' + esc(desc) + '</span><span class="day-temp"><b>' + Math.round(d.temperature_2m_max[i]) + '°</b> <span class="muted">/ ' + Math.round(d.temperature_2m_min[i]) + '°</span></span>';
-      box.appendChild(row);
-    });
+    const n = Math.min(5, d.time.length);
+    const maxT = [], minT = [], labels = [];
+    for (let i = 0; i < n; i++) {
+      maxT.push(d.temperature_2m_max[i]);
+      minT.push(d.temperature_2m_min[i]);
+      labels.push(new Date(d.time[i] + 'T00:00:00').toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' }));
+    }
+    const lo = Math.min(...minT), hi = Math.max(...maxT);
+    const span = (hi - lo) || 1;
+    const W = 300, top = 18, bottom = 92;
+    const toY = t => bottom - (t - lo) / span * (bottom - top);
+    const ptsMax = maxT.map((t, i) => [Math.round((i + 0.5) * W / n), Math.round(toY(t))]);
+    const ptsMin = minT.map((t, i) => [Math.round((i + 0.5) * W / n), Math.round(toY(t))]);
+    const smooth = pts => {
+      let p = 'M' + pts[0][0] + ',' + pts[0][1];
+      for (let i = 1; i < pts.length; i++) {
+        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+        const cx = (x0 + x1) / 2;
+        p += ' C' + cx + ',' + y0 + ' ' + cx + ',' + y1 + ' ' + x1 + ',' + y1;
+      }
+      return p;
+    };
+    const dots = pts => pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="#a5ef6b"/>').join('');
+    const dotsMin = pts => pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#e0a75e"/>').join('');
+    box.innerHTML =
+      '<div class="chart-wrap">' +
+      '<svg viewBox="0 0 ' + W + ' 110" preserveAspectRatio="none" class="w-chart">' +
+      '<path d="' + smooth(ptsMax) + '" fill="none" stroke="#a5ef6b" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+      dots(ptsMax) +
+      '<path d="' + smooth(ptsMin) + '" fill="none" stroke="#e0a75e" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>' +
+      dotsMin(ptsMin) +
+      '</svg>' +
+      '<div class="day-cols">' +
+      labels.map((l, i) => '<div><b>' + esc(l) + '</b><div class="muted">' + Math.round(minT[i]) + '° / <span class="accent">' + Math.round(maxT[i]) + '°</span></div></div>').join('') +
+      '</div>' +
+      '<div class="chart-legend muted">— максимум · ┄ минимум</div>' +
+      '</div>';
   }
   async function loadWeather(lat, lon, city) {
     $('w-status').textContent = 'Загружаю...';
@@ -816,6 +862,7 @@
         '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
         '&hourly=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto');
       const j = await r.json();
+      weatherData = j;
       const c = j.current;
       $('w-city').textContent = city || 'Твоё место';
       $('w-temp').textContent = Math.round(c.temperature_2m) + '°';
@@ -824,7 +871,7 @@
       $('w-hum').textContent = c.relative_humidity_2m + '%';
       $('w-wind').textContent = Math.round(c.wind_speed_10m) + ' км/ч';
       renderHourly(j);
-      renderDaily(j);
+      renderDailyChart(j);
       $('w-status').textContent = '';
       const wb = document.querySelector('.weather-box');
       if (wb) { wb.classList.remove('updated'); void wb.offsetWidth; wb.classList.add('updated'); }
@@ -845,34 +892,70 @@
     } else loadWeather(55.03, 82.92, 'Новосибирск');
   };
 
-  // ---------- Резервная копия ----------
-  $('backup-export').onclick = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'my-day-backup-' + today() + '.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  $('import-file').onchange = async e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const data = JSON.parse(await f.text());
-      state = { ...blank(), ...data };
-      migrate();
-      await save(); renderAll();
-      $('backup-msg').textContent = 'Копия применена';
-    } catch (err) {
-      $('backup-msg').textContent = 'Не удалось прочитать файл';
+  // ---------- Покупки ----------
+  function renderShopping() {
+    $('shop-price-mode').checked = !!state.shopPriceMode;
+    const list = $('shop-list'); list.innerHTML = '';
+    if (!state.purchases.length) {
+      list.innerHTML = '<div class="muted">Список пуст. Добавь первую покупку.</div>';
+    } else {
+      state.purchases.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'task' + (p.done ? ' done' : '');
+        div.innerHTML = '<input type="checkbox" data-id="' + esc(p.id) + '"' + (p.done ? ' checked' : '') + '><span>' + esc(p.text) + '</span>' +
+          (state.shopPriceMode ? '<input type="number" class="shop-price" data-id="' + esc(p.id) + '" min="0" step="0.01" placeholder="Цена" value="' + (p.price || '') + '">' : '') +
+          '<button class="task-del" data-id="' + esc(p.id) + '" title="Удалить">&#10005;</button>';
+        list.appendChild(div);
+      });
     }
-    e.target.value = '';
+    // Общая сумма — только когда режим цен включён
+    const total = state.purchases.filter(p => p.done).reduce((s, p) => s + (Number(p.price) || 0), 0);
+    const t = $('shop-total');
+    if (state.shopPriceMode) {
+      t.classList.remove('hidden');
+      t.textContent = 'Потрачено: ' + money(total);
+    } else {
+      t.classList.add('hidden');
+    }
+  }
+  $('shop-add').onclick = () => {
+    const v = $('shop-input').value.trim();
+    if (!v) return;
+    state.purchases.push({ id: uid(), text: v, done: false, price: 0 });
+    $('shop-input').value = '';
+    save(); renderShopping();
   };
+  $('shop-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('shop-add').click(); } };
+  $('shop-price-mode').onchange = () => {
+    state.shopPriceMode = $('shop-price-mode').checked;
+    save(); renderShopping();
+  };
+  $('shop-list').addEventListener('change', e => {
+    if (!e.target.matches('input[type=checkbox]')) return;
+    const p = state.purchases.find(x => x.id === e.target.dataset.id);
+    if (p) { p.done = e.target.checked; save(); renderShopping(); }
+  });
+  $('shop-list').addEventListener('input', e => {
+    if (!e.target.matches('.shop-price')) return;
+    const p = state.purchases.find(x => x.id === e.target.dataset.id);
+    if (!p) return;
+    p.price = parseFloat(e.target.value) || 0;
+    const total = state.purchases.filter(x => x.done).reduce((s, x) => s + (Number(x.price) || 0), 0);
+    $('shop-total').textContent = 'Потрачено: ' + money(total);
+    clearTimeout(shopSaveTimer);
+    shopSaveTimer = setTimeout(save, 600);
+  });
+  $('shop-list').addEventListener('click', e => {
+    const b = e.target.closest('.task-del');
+    if (!b) return;
+    state.purchases = state.purchases.filter(p => p.id !== b.dataset.id);
+    save(); renderShopping();
+  });
 
   // ---------- Запуск ----------
   function renderAll() {
     renderTasks(); renderWorkout(); renderGoals(); renderCalendar();
-    renderFin(); renderStations(); renderNotes();
+    renderFin(); renderStations(); renderNotes(); renderShopping();
     updateBadge();
     updateDueBanner();
   }
