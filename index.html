@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MY DAY</title>
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 
 <!-- Yandex.Metrika counter -->
 <script type="text/javascript">
@@ -80,7 +80,6 @@
   <section id="page-workout" class="page hidden">
     <div class="panel">
       <h2>Зарядка</h2>
-      <p class="muted">12 упражнений по 30 секунд: разминка, отжимания, планка, пресс, спина и поясница, интенсивные прыжки. Между упражнениями — 15 секунд подготовки: жди отсчёт или жми «Начать сейчас».</p>
       <div class="workout-timer">
         <div id="ex-name">Нажми «Начать»</div>
         <div id="ex-timer">0:30</div>
@@ -228,6 +227,10 @@
           </div>
         </div>
       </div>
+      <h3 class="forecast-h">По часам (ближайшие 24 часа)</h3>
+      <div id="w-hourly" class="hour-scroll"></div>
+      <h3 class="forecast-h">На 5 дней</h3>
+      <div id="w-daily"></div>
       <div id="w-status" class="message"></div>
       <button id="weather-refresh" class="primary">Обновить</button>
     </div>
@@ -265,6 +268,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=7"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
