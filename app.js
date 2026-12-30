@@ -15,7 +15,7 @@
   const fmtDate = ds => new Date(ds + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   // Текущий момент в формате YYYY-MM-DDTHH:MM по локальным часам устройства
   const nowKey = () => new Date().toLocaleString('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(' ', 'T');
-  const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] }, purchases: [], shopPriceMode: false });
+  const blank = () => ({ tasks: [], workouts: [], transactions: [], notesList: [], goals: [], goalChecks: {}, completedDays: [], categories: { income: [], expense: [] }, purchases: [], shopPriceMode: false, piggyEntries: [], piggyEnvelopes: [] });
 
   const PREP = 15, DURATION = 30, MAX_CATS = 10;
   let state = blank(), user = null, register = false, month = new Date();
@@ -24,7 +24,7 @@
   let noteId = null, noteSaveTimer = null, finType = 'expense';
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
   let reminderModalBuilt = false;
-  let weatherView = null, weatherData = null, shopSaveTimer = null;
+  let weatherView = null, weatherData = null, shopSaveTimer = null, pigSaveTimer = null;
 
   // Комплекс от расслабляющих к интенсивным
   const exercises = [
@@ -122,6 +122,30 @@
       if (p.price === undefined) p.price = 0;
     });
     if (state.shopPriceMode === undefined) state.shopPriceMode = false;
+    // Копилка: пополнения и конверты
+    if (!Array.isArray(state.piggyEntries)) state.piggyEntries = [];
+    state.piggyEntries.forEach(e => {
+      if (!e.id) e.id = uid();
+      if (!e.date) e.date = today();
+      e.amount = Number(e.amount) || 0;
+    });
+    if (!Array.isArray(state.piggyEnvelopes)) state.piggyEnvelopes = [];
+    state.piggyEnvelopes.forEach(e => {
+      if (!e.id) e.id = uid();
+      e.name = String(e.name || 'Конверт').trim() || 'Конверт';
+      e.pct = Math.max(0, Math.min(100, Number(e.pct) || 0));
+    });
+    // Если проценты когда-то превышали 100 — приводим к допустимому виду
+    let pctSum = state.piggyEnvelopes.reduce((s, e) => s + e.pct, 0);
+    if (pctSum > 100) {
+      for (const e of state.piggyEnvelopes) {
+        const over = pctSum - 100;
+        if (over <= 0) break;
+        const cut = Math.min(e.pct, over);
+        e.pct = Math.round((e.pct - cut) * 10) / 10;
+        pctSum = Math.round((pctSum - cut) * 10) / 10;
+      }
+    }
     sanitizeGoals();
   }
   async function load() {
@@ -189,7 +213,7 @@
   }
 
   // ---------- Навигация ----------
-  const PAGES = ['home','tasks','workout','calendar','finance','radio','notes','weather','shopping'];
+  const PAGES = ['home','tasks','workout','calendar','finance','radio','notes','weather','shopping','piggy'];
   function openPage(p) {
     if (!PAGES.includes(p)) p = 'home';
     document.querySelectorAll('.page').forEach(el => el.classList.add('hidden'));
@@ -205,6 +229,7 @@
       renderTasks();
     }
     if (p === 'shopping') renderShopping();
+    if (p === 'piggy') renderPiggy();
   }
   function restorePage() {
     const h = (location.hash || '').replace('#', '');
@@ -974,10 +999,105 @@
     save(); renderShopping();
   });
 
+  // ---------- Копилка ----------
+  function pigTotal() {
+    return state.piggyEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  }
+  function pigPctSum() {
+    return Math.round(state.piggyEnvelopes.reduce((s, e) => s + (Number(e.pct) || 0), 0) * 10) / 10;
+  }
+  // Накоплено в конверте: доля каждого пополнения по текущим процентам конверта
+  function pigEnvelopeAmount(env) {
+    const pct = Number(env.pct) || 0;
+    if (!pct) return 0;
+    return state.piggyEntries.reduce((s, e) => s + (Number(e.amount) || 0) * pct / 100, 0);
+  }
+  function renderPiggy() {
+    const total = pigTotal();
+    const pctSum = pigPctSum();
+    $('pig-total').textContent = money(total);
+    $('pig-env-count').textContent = state.piggyEnvelopes.length;
+    $('pig-free').textContent = (100 - pctSum) + '%';
+    // Конверты
+    const envList = $('pig-env-list'); envList.innerHTML = '';
+    if (!state.piggyEnvelopes.length) {
+      envList.innerHTML = '<div class="muted">Конвертов пока нет. Добавь первый: название и процент.</div>';
+    } else {
+      state.piggyEnvelopes.forEach(e => {
+        const div = document.createElement('div');
+        div.className = 'task pig-env-row';
+        div.innerHTML =
+          '<span class="env-name">' + esc(e.name) + '</span>' +
+          '<span class="env-pct">' + e.pct + '%</span>' +
+          '<span class="env-sum">' + money(pigEnvelopeAmount(e)) + '</span>' +
+          '<button class="task-del" data-id="' + esc(e.id) + '" title="Удалить конверт">&#10005;</button>';
+        envList.appendChild(div);
+      });
+    }
+    // История пополнений
+    const hist = $('pig-history'); hist.innerHTML = '';
+    if (!state.piggyEntries.length) {
+      hist.innerHTML = '<div class="muted">Пополнений пока нет.</div>';
+    } else {
+      [...state.piggyEntries].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id)).slice(0, 30).forEach(e => {
+        const div = document.createElement('div');
+        div.className = 'task';
+        div.innerHTML =
+          '<span>' + money(e.amount) + '</span>' +
+          '<small class="task-when">' + (e.date === today() ? 'Сегодня' : fmtDate(e.date)) + '</small>' +
+          '<button class="task-del" data-id="' + esc(e.id) + '" title="Удалить пополнение">&#10005;</button>';
+        hist.appendChild(div);
+      });
+    }
+  }
+  $('pig-add').onclick = () => {
+    const amount = parseFloat($('pig-amount').value);
+    if (!amount || amount <= 0) { $('pig-msg').textContent = 'Введи сумму пополнения'; return; }
+    state.piggyEntries.push({ id: uid(), amount, date: today() });
+    $('pig-amount').value = '';
+    if (state.piggyEnvelopes.length) {
+      $('pig-msg').textContent = 'Добавлено ' + money(amount) + ' — распределено по конвертам';
+    } else {
+      $('pig-msg').textContent = 'Добавлено ' + money(amount) + '. Пока нет конвертов — деньги лежат в копилке';
+    }
+    save(); renderPiggy();
+  };
+  $('pig-amount').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pig-add').click(); } };
+  $('pig-env-add').onclick = () => {
+    const name = $('pig-env-name').value.trim();
+    const pct = Math.round((parseFloat($('pig-env-pct').value) || 0) * 10) / 10;
+    if (!name) { $('pig-env-msg').textContent = 'Введи название конверта'; return; }
+    if (name.length > 30) { $('pig-env-msg').textContent = 'Название — до 30 символов'; return; }
+    if (!pct || pct <= 0) { $('pig-env-msg').textContent = 'Укажи процент от 0,1 до 100'; return; }
+    if (pct > 100) { $('pig-env-msg').textContent = 'Процент не может быть больше 100'; return; }
+    const sum = pigPctSum();
+    if (sum + pct > 100) {
+      $('pig-env-msg').textContent = 'Сумма процентов превысит 100%. Свободно только ' + (100 - sum) + '%';
+      return;
+    }
+    state.piggyEnvelopes.push({ id: uid(), name, pct });
+    $('pig-env-name').value = ''; $('pig-env-pct').value = '';
+    $('pig-env-msg').textContent = '';
+    save(); renderPiggy();
+  };
+  $('pig-env-pct').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pig-env-add').click(); } };
+  $('pig-env-list').addEventListener('click', e => {
+    const b = e.target.closest('.task-del');
+    if (!b) return;
+    state.piggyEnvelopes = state.piggyEnvelopes.filter(x => x.id !== b.dataset.id);
+    save(); renderPiggy();
+  });
+  $('pig-history').addEventListener('click', e => {
+    const b = e.target.closest('.task-del');
+    if (!b) return;
+    state.piggyEntries = state.piggyEntries.filter(x => x.id !== b.dataset.id);
+    save(); renderPiggy();
+  });
+
   // ---------- Запуск ----------
   function renderAll() {
     renderTasks(); renderWorkout(); renderGoals(); renderCalendar();
-    renderFin(); renderStations(); renderNotes(); renderShopping();
+    renderFin(); renderStations(); renderNotes(); renderShopping(); renderPiggy();
     updateBadge();
     updateDueBanner();
   }
