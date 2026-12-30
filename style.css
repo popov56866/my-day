@@ -1,4 +1,4 @@
-/* MY DAY — зелёная тема, версия 15 */
+/* MY DAY — зелёная тема, версия 16 */
 *{box-sizing:border-box}
 body{margin:0;background:#0d120f;color:#eef5ef;font:15px/1.5 Inter,system-ui,Arial,sans-serif}
 button,input,select,textarea{font:inherit}
@@ -73,6 +73,7 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .tile:nth-child(6){animation-delay:.22s}
 .tile:nth-child(7){animation-delay:.26s}
 .tile:nth-child(8){animation-delay:.3s}
+.tile:nth-child(9){animation-delay:.34s}
 .tile-ic{font-size:30px;color:#a5ef6b;font-weight:400;line-height:1;transition:transform .18s ease}
 .tile:hover{transform:translateY(-3px);border-color:#a5ef6b;box-shadow:0 6px 20px rgba(165,239,107,.18)}
 .tile:hover .tile-ic{transform:scale(1.18)}
@@ -102,6 +103,13 @@ select{width:100%;background:#0d140f;border:1px solid #314237;border-radius:11px
 .shop-price:focus{border-color:#a5ef6b;box-shadow:0 0 0 3px rgba(165,239,107,.12)}
 .shop-price::placeholder{color:#5d6a60}
 .shop-price-label{flex:none;min-width:74px;text-align:right;color:#9df56a;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+
+/* Копилка */
+.pig-env-row .env-name{flex:1;min-width:110px;font-weight:600}
+.pig-env-row .env-pct{flex:none;min-width:56px;text-align:center;background:#1d2720;color:#a5ef6b;font-weight:800;font-size:13px;border-radius:8px;padding:4px 8px}
+.pig-env-row .env-sum{flex:none;min-width:84px;text-align:right;color:#9df56a;font-weight:700;font-variant-numeric:tabular-nums}
+#pig-history .task span{min-width:80px}
+.pig-msg{min-height:20px}
 
 /* Зарядка — таймер крупными зелёными цифрами, как температура в погоде */
 .workout-timer{text-align:center}
