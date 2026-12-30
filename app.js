@@ -25,6 +25,9 @@
   let dayDate = null, dayMarkConfirm = false, todayConfirm = false, noteDelConfirm = false, hintTimer = null;
   let reminderModalBuilt = false;
   let weatherView = null, weatherData = null, shopSaveTimer = null, pigSaveTimer = null;
+  // Подтверждение удаления в копилке: храним id строки, которую ждёт второй клик
+  let pigEnvConfirmId = null, pigEnvConfirmTimer = null;
+  let pigHistConfirmId = null, pigHistConfirmTimer = null;
 
   // Комплекс от расслабляющих к интенсивным
   const exercises = [
@@ -1018,7 +1021,7 @@
     $('pig-total').textContent = money(total);
     $('pig-env-count').textContent = state.piggyEnvelopes.length;
     $('pig-free').textContent = (100 - pctSum) + '%';
-    // Конверты
+    // Конверты: крестик-подтверждение для каждой строки
     const envList = $('pig-env-list'); envList.innerHTML = '';
     if (!state.piggyEnvelopes.length) {
       envList.innerHTML = '<div class="muted">Конвертов пока нет. Добавь первый: название и процент.</div>';
@@ -1026,15 +1029,16 @@
       state.piggyEnvelopes.forEach(e => {
         const div = document.createElement('div');
         div.className = 'task pig-env-row';
+        const del = pigEnvConfirmId === e.id ? 'Точно?' : '&#10005;';
         div.innerHTML =
           '<span class="env-name">' + esc(e.name) + '</span>' +
           '<span class="env-pct">' + e.pct + '%</span>' +
           '<span class="env-sum">' + money(pigEnvelopeAmount(e)) + '</span>' +
-          '<button class="task-del" data-id="' + esc(e.id) + '" title="Удалить конверт">&#10005;</button>';
+          '<button class="task-del' + (pigEnvConfirmId === e.id ? ' confirming' : '') + '" data-id="' + esc(e.id) + '" title="Удалить конверт">' + del + '</button>';
         envList.appendChild(div);
       });
     }
-    // История пополнений
+    // История пополнений: крестик-подтверждение для каждой строки
     const hist = $('pig-history'); hist.innerHTML = '';
     if (!state.piggyEntries.length) {
       hist.innerHTML = '<div class="muted">Пополнений пока нет.</div>';
@@ -1042,10 +1046,11 @@
       [...state.piggyEntries].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id)).slice(0, 30).forEach(e => {
         const div = document.createElement('div');
         div.className = 'task';
+        const del = pigHistConfirmId === e.id ? 'Точно?' : '&#10005;';
         div.innerHTML =
           '<span>' + money(e.amount) + '</span>' +
           '<small class="task-when">' + (e.date === today() ? 'Сегодня' : fmtDate(e.date)) + '</small>' +
-          '<button class="task-del" data-id="' + esc(e.id) + '" title="Удалить пополнение">&#10005;</button>';
+          '<button class="task-del' + (pigHistConfirmId === e.id ? ' confirming' : '') + '" data-id="' + esc(e.id) + '" title="Удалить пополнение">' + del + '</button>';
         hist.appendChild(div);
       });
     }
@@ -1081,16 +1086,38 @@
     save(); renderPiggy();
   };
   $('pig-env-pct').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('pig-env-add').click(); } };
+  // Удаление конверта: первый клик — «Точно?» на 3,5 секунды, второй — удаляет
   $('pig-env-list').addEventListener('click', e => {
     const b = e.target.closest('.task-del');
     if (!b) return;
-    state.piggyEnvelopes = state.piggyEnvelopes.filter(x => x.id !== b.dataset.id);
+    const id = b.dataset.id;
+    if (pigEnvConfirmId !== id) {
+      pigEnvConfirmId = id;
+      clearTimeout(pigEnvConfirmTimer);
+      renderPiggy();
+      pigEnvConfirmTimer = setTimeout(() => { pigEnvConfirmId = null; if (!$('page-piggy').classList.contains('hidden')) renderPiggy(); }, 3500);
+      return;
+    }
+    pigEnvConfirmId = null;
+    clearTimeout(pigEnvConfirmTimer);
+    state.piggyEnvelopes = state.piggyEnvelopes.filter(x => x.id !== id);
     save(); renderPiggy();
   });
+  // Удаление пополнения: тот же двухшаговый механизм
   $('pig-history').addEventListener('click', e => {
     const b = e.target.closest('.task-del');
     if (!b) return;
-    state.piggyEntries = state.piggyEntries.filter(x => x.id !== b.dataset.id);
+    const id = b.dataset.id;
+    if (pigHistConfirmId !== id) {
+      pigHistConfirmId = id;
+      clearTimeout(pigHistConfirmTimer);
+      renderPiggy();
+      pigHistConfirmTimer = setTimeout(() => { pigHistConfirmId = null; if (!$('page-piggy').classList.contains('hidden')) renderPiggy(); }, 3500);
+      return;
+    }
+    pigHistConfirmId = null;
+    clearTimeout(pigHistConfirmTimer);
+    state.piggyEntries = state.piggyEntries.filter(x => x.id !== id);
     save(); renderPiggy();
   });
 
